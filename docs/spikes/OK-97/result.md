@@ -88,7 +88,7 @@ claims that production runtime behavior was exercised.
 
 ```sh
 make ok97-static
-BUTANE_BIN=/path/to/checksum-verified-butane-v0.28.0 make ok97-render
+make ok97-evidence
 ```
 
 Expected committed-profile regression result:

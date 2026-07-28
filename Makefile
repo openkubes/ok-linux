@@ -166,12 +166,16 @@ ok97-static: ## Run offline OK-97 contract/profile separation checks
 		python3 scripts/spikes/OK-97/validate.py
 	@shasum -a 256 -c docs/spikes/OK-97/talos-baseline.sha256
 
+.PHONY: ok97-tools
+ok97-tools: ## Install checksum-verified Butane v0.28.0 for OK-97
+	@scripts/spikes/OK-97/install-butane.sh
+
 .PHONY: ok97-render
-ok97-render: ## Strictly render the OK-97 Butane fixture twice
+ok97-render: ok97-tools ## Strictly render the OK-97 Butane fixture twice
 	@scripts/spikes/OK-97/render.sh
 
 .PHONY: ok97-evidence
-ok97-evidence: ok97-static ok97-render ## Run available OK-97 evidence checks
+ok97-evidence: ok97-static ok97-render ## Bootstrap tools and run OK-97 evidence
 	@echo "Evidence: docs/spikes/OK-97/.evidence/"
 
 .DEFAULT_GOAL := help

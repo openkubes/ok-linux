@@ -70,13 +70,16 @@ an isolated spike harness. The intended interface is:
 
 ```sh
 make -C ok-linux ok97-static
-BUTANE_BIN=<pinned-v0.28.0-binary> make -C ok-linux ok97-render
+make -C ok-linux ok97-tools
+make -C ok-linux ok97-render
 make -C ok-linux ok97-evidence
 ```
 
 - `ok97-static` is offline and required on every change.
-- `ok97-render` uses a checksum-verified, pinned tool binary and writes only ignored
-  run artifacts. `ok97-evidence` composes the available static and render checks.
+- `ok97-tools` downloads Butane v0.28.0, verifies the official per-platform SHA-256,
+  and stores it in the ignored spike tool directory.
+- `ok97-render` uses that pinned tool binary and writes only ignored run artifacts.
+  `ok97-evidence` bootstraps the tool and composes the static and render checks.
 - A VM lifecycle run is intentionally not hidden behind a misleading target: it
   requires an explicit local image, provider, update payload, and failure-injection
   procedure. The run record template in `result.md` defines that follow-up gate.

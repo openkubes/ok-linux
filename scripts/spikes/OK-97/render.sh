@@ -4,10 +4,18 @@ set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../../.." && pwd)
 spike="$root/docs/spikes/OK-97"
 out="${OK97_OUTPUT_DIR:-$spike/.evidence}"
-butane="${BUTANE_BIN:-butane}"
+local_butane="$spike/.tools/butane-v0.28.0"
+
+if [ -n "${BUTANE_BIN:-}" ]; then
+  butane="$BUTANE_BIN"
+elif [ -x "$local_butane" ]; then
+  butane="$local_butane"
+else
+  butane="butane"
+fi
 
 if ! command -v "$butane" >/dev/null 2>&1; then
-  echo "ERROR: Butane is required. Set BUTANE_BIN to a pinned v0.28.0 binary." >&2
+  echo "ERROR: Butane is required. Run 'make ok97-tools' first." >&2
   exit 2
 fi
 
