@@ -1,0 +1,40 @@
+variant: flatcar
+version: 1.0.0
+kernel_arguments:
+  should_exist:
+    - console=ttyS0
+storage:
+  files:
+    - path: /etc/ok-linux/runtime-evidence
+      overwrite: true
+      mode: 0444
+      contents:
+        inline: |
+          ticket=OK-97
+          profile=flatcar-qemu-runtime-smoke
+          authority=ignition
+          ssh_mutation=false
+systemd:
+  units:
+    - name: ok97-runtime-evidence.service
+      enabled: true
+      contents: |
+        [Unit]
+        Description=OK-97 no-SSH runtime evidence
+        Wants=dev-ttyS0.device
+        After=multi-user.target dev-ttyS0.device
+
+        [Service]
+        Type=oneshot
+        StandardOutput=tty
+        StandardError=tty
+        TTYPath=/dev/ttyS0
+        ExecStart=/usr/bin/echo OK97_RUNTIME_BEGIN
+        ExecStart=/usr/bin/cat /usr/share/flatcar/os-release
+        ExecStart=/usr/bin/cat /etc/ok-linux/runtime-evidence
+        ExecStart=/usr/bin/lsblk --output NAME,PARTLABEL,PARTUUID,MOUNTPOINTS
+        ExecStart=/usr/bin/echo OK97_RUNTIME_PASS
+        ExecStartPost=/usr/bin/systemctl --no-block poweroff
+
+        [Install]
+        WantedBy=multi-user.target

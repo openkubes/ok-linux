@@ -73,6 +73,8 @@ make -C ok-linux ok97-static
 make -C ok-linux ok97-tools
 make -C ok-linux ok97-render
 make -C ok-linux ok97-evidence
+make -C ok-linux ok97-runtime-tools
+make -C ok-linux ok97-runtime-qemu
 ```
 
 - `ok97-static` is offline and required on every change.
@@ -80,9 +82,12 @@ make -C ok-linux ok97-evidence
   and stores it in the ignored spike tool directory.
 - `ok97-render` uses that pinned tool binary and writes only ignored run artifacts.
   `ok97-evidence` bootstraps the tool and composes the static and render checks.
-- A VM lifecycle run is intentionally not hidden behind a misleading target: it
-  requires an explicit local image, provider, update payload, and failure-injection
-  procedure. The run record template in `result.md` defines that follow-up gate.
+- `ok97-runtime-tools` downloads Flatcar 4593.2.4, pins the official signing-key
+  fingerprint, verifies the image signature, and records the image digest.
+- `ok97-runtime-qemu` boots a fresh copy with no NIC or SSH transport, captures
+  Ignition and A/B partition evidence through the serial device, and powers off.
+- Update payload and failure-injection tests remain explicit follow-up gates; the
+  QEMU smoke target does not claim to exercise them.
 - `ok97-evidence` summarizes automated results and reports missing manual evidence
   as `NOT_TESTED`, never as success.
 

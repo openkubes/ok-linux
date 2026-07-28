@@ -178,4 +178,12 @@ ok97-render: ok97-tools ## Strictly render the OK-97 Butane fixture twice
 ok97-evidence: ok97-static ok97-render ## Bootstrap tools and run OK-97 evidence
 	@echo "Evidence: docs/spikes/OK-97/.evidence/"
 
+.PHONY: ok97-runtime-tools
+ok97-runtime-tools: ## Download and verify the pinned Flatcar QEMU image
+	@scripts/spikes/OK-97/install-flatcar-qemu.sh
+
+.PHONY: ok97-runtime-qemu
+ok97-runtime-qemu: ok97-tools ok97-runtime-tools ## Boot Flatcar locally without SSH
+	@scripts/spikes/OK-97/run-qemu.sh
+
 .DEFAULT_GOAL := help

@@ -32,10 +32,10 @@ before adoption. The existing Talos implementation remains the accepted profile.
 |---|---|---|---|
 | E1 Reproducible provisioning | PASS | Checksum-verified Butane v0.28.0 rendered `fixtures/core.bu` twice under `--strict`; both outputs were `sha256:3929ca29de11cb7c6384c4d97082e1f82e0025363903f71bb723ffbeaa97b279` | None for transpilation |
 | E2 Equivalent rebuild | PASS (model) | Offline identity check is deterministic and changes when the image digest changes; identity `2794706e446368291264305680595088b71f7eb12f0306af45b65a3b30db06fd` | Repeat with mirrored image digest and rendered Ignition digest |
-| E3 No required SSH mutation | PASS (design/static) | Shared contract and profile SSH policy are separate; fixture deny-list passes | Trace a complete disposable-VM lifecycle without SSH |
-| E4 Atomic update/rollback | PASS (mechanism) | Flatcar documents passive-partition updates and automatic GRUB rollback when the new boot is not marked successful | Capture forced-failure runtime record on the chosen provider |
+| E3 No required SSH mutation | PASS (QEMU runtime) | A signed Flatcar 4593.2.4 image booted from Ignition with no NIC or SSH transport and emitted `ssh_mutation=false` over serial | Repeat on KubeVirt |
+| E4 Atomic update/rollback | PASS (mechanism + A/B presence) | Runtime evidence captured both `USR-A` and `USR-B`; Flatcar documents passive-partition updates and automatic GRUB rollback | Capture an actual update and forced-failure rollback |
 | E5 Kubernetes bootstrap | PASS (declarative path) | Strictly valid Butane declares an enabled, idempotence-guarded kubeadm systemd unit | Boot and reach a Kubernetes node-ready condition |
-| E6 Provider portability | PASS (structure) | Core Butane is provider-neutral; KubeVirt and QEMU/ARM64 data are isolated overlays | KubeVirt runtime evidence; upstream status remains a profile risk |
+| E6 Provider portability | PASS (QEMU runtime/overlay structure) | Provider-neutral Ignition booted under QEMU; KubeVirt and ARM64/QEMU data remain isolated overlays | KubeVirt runtime evidence; upstream status remains a profile risk |
 | E7 ARM64 | PASS (artifact/config) | Flatcar publishes ARM64 releases and KubeVirt docs state images are built for amd64 and arm64 | Representative edge hardware boot/update/rollback before edge adoption |
 | E8 Secret handling | PASS (static policy) | Secret scan passes; fixture contains no credentials or authorized keys | Select and exercise provider-scoped bootstrap injection |
 | E9 Day-2 configuration | PASS WITH CONSTRAINT | Profile classifies OS change as replacement from versioned input | Demonstrate replacement convergence in the selected lifecycle controller |
@@ -89,6 +89,7 @@ claims that production runtime behavior was exercised.
 ```sh
 make ok97-static
 make ok97-evidence
+make ok97-runtime-qemu
 ```
 
 Expected committed-profile regression result:
@@ -105,6 +106,10 @@ Runtime adoption evidence must record image version and digest, provider,
 architecture, Ignition digest, pre/post-update versions and active partitions,
 failure injection, rollback result, Kubernetes node state, and confirmation that no
 SSH mutation was used.
+
+The completed local QEMU run is recorded in
+`runtime-qemu-acceptance-record.md`. It closes the provider-neutral no-SSH boot
+gate, but not the KubeVirt, Kubernetes-bootstrap, update, or rollback gates.
 
 ## Scope outcome
 
