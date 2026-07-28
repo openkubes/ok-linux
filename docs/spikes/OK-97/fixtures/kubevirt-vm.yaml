@@ -1,0 +1,39 @@
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: ok97-flatcar-contract-spike
+  labels:
+    app.kubernetes.io/name: ok97-flatcar-contract-spike
+    ok-linux.openkubes.io/profile: flatcar-kubevirt-spike
+spec:
+  runStrategy: Manual
+  template:
+    metadata:
+      labels:
+        kubevirt.io/domain: ok97-flatcar-contract-spike
+        ok-linux.openkubes.io/profile: flatcar-kubevirt-spike
+    spec:
+      terminationGracePeriodSeconds: 0
+      domain:
+        cpu:
+          cores: 2
+        devices:
+          autoattachPodInterface: false
+          disks:
+            - name: rootdisk
+              disk:
+                bus: virtio
+            - name: ignition
+              cdrom:
+                bus: sata
+                readonly: true
+        resources:
+          requests:
+            memory: 2Gi
+      volumes:
+        - name: rootdisk
+          persistentVolumeClaim:
+            claimName: RENDER_REQUIRED
+        - name: ignition
+          cloudInitConfigDrive:
+            userData: RENDER_REQUIRED

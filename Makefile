@@ -186,4 +186,9 @@ ok97-runtime-tools: ## Download and verify the pinned Flatcar QEMU image
 ok97-runtime-qemu: ok97-tools ok97-runtime-tools ## Boot Flatcar locally without SSH
 	@scripts/spikes/OK-97/run-qemu.sh
 
+.PHONY: ok97-render-kubevirt
+ok97-render-kubevirt: ok97-tools ## Render a no-SSH KubeVirt VM for an existing PVC
+	@PVC_NAME="$(PVC_NAME)" NAMESPACE="$(NAMESPACE)" \
+		python3 scripts/spikes/OK-97/render-kubevirt.py
+
 .DEFAULT_GOAL := help

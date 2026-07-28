@@ -75,6 +75,8 @@ make -C ok-linux ok97-render
 make -C ok-linux ok97-evidence
 make -C ok-linux ok97-runtime-tools
 make -C ok-linux ok97-runtime-qemu
+make -C ok-linux ok97-render-kubevirt \
+  PVC_NAME=<platform-owned-golden-image-pvc> NAMESPACE=<test-namespace>
 ```
 
 - `ok97-static` is offline and required on every change.
@@ -86,6 +88,8 @@ make -C ok-linux ok97-runtime-qemu
   fingerprint, verifies the image signature, and records the image digest.
 - `ok97-runtime-qemu` boots a fresh copy with no NIC or SSH transport, captures
   Ignition and A/B partition evidence through the serial device, and powers off.
+- `ok97-render-kubevirt` embeds the same strictly rendered Ignition in a stopped
+  KubeVirt VM that consumes an existing platform-owned PVC and has no pod interface.
 - Update payload and failure-injection tests remain explicit follow-up gates; the
   QEMU smoke target does not claim to exercise them.
 - `ok97-evidence` summarizes automated results and reports missing manual evidence

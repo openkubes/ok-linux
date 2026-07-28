@@ -35,7 +35,7 @@ before adoption. The existing Talos implementation remains the accepted profile.
 | E3 No required SSH mutation | PASS (QEMU runtime) | A signed Flatcar 4593.2.4 image booted from Ignition with no NIC or SSH transport and emitted `ssh_mutation=false` over serial | Repeat on KubeVirt |
 | E4 Atomic update/rollback | PASS (mechanism + A/B presence) | Runtime evidence captured both `USR-A` and `USR-B`; Flatcar documents passive-partition updates and automatic GRUB rollback | Capture an actual update and forced-failure rollback |
 | E5 Kubernetes bootstrap | PASS (declarative path) | Strictly valid Butane declares an enabled, idempotence-guarded kubeadm systemd unit | Boot and reach a Kubernetes node-ready condition |
-| E6 Provider portability | PASS (QEMU runtime/overlay structure) | Provider-neutral Ignition booted under QEMU; KubeVirt and ARM64/QEMU data remain isolated overlays | KubeVirt runtime evidence; upstream status remains a profile risk |
+| E6 Provider portability | PASS (QEMU runtime/KubeVirt render) | Provider-neutral Ignition booted under QEMU and renders into a stopped, no-network KubeVirt VM consuming a platform-owned PVC | KubeVirt runtime evidence; upstream status remains a profile risk |
 | E7 ARM64 | PASS (artifact/config) | Flatcar publishes ARM64 releases and KubeVirt docs state images are built for amd64 and arm64 | Representative edge hardware boot/update/rollback before edge adoption |
 | E8 Secret handling | PASS (static policy) | Secret scan passes; fixture contains no credentials or authorized keys | Select and exercise provider-scoped bootstrap injection |
 | E9 Day-2 configuration | PASS WITH CONSTRAINT | Profile classifies OS change as replacement from versioned input | Demonstrate replacement convergence in the selected lifecycle controller |
@@ -90,6 +90,7 @@ claims that production runtime behavior was exercised.
 make ok97-static
 make ok97-evidence
 make ok97-runtime-qemu
+make ok97-render-kubevirt PVC_NAME=<golden-image-pvc> NAMESPACE=<test-namespace>
 ```
 
 Expected committed-profile regression result:
