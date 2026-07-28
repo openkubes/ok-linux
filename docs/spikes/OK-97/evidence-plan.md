@@ -78,6 +78,9 @@ make -C ok-linux ok97-runtime-qemu
 make -C ok-linux ok97-kubevirt-tools
 make -C ok-linux ok97-render-kubevirt \
   PVC_NAME=<platform-owned-golden-image-pvc> NAMESPACE=<test-namespace>
+make -C ok-linux ok97-update-tools
+OK97_KUBECONFIG=<explicit-kubeconfig> \
+  make -C ok-linux ok97-runtime-update-kubevirt
 ```
 
 - `ok97-static` is offline and required on every change.
@@ -98,13 +101,48 @@ make -C ok-linux ok97-render-kubevirt \
 - A captured KubeVirt runtime run additionally requires server-side schema
   validation, a locally uploaded platform-owned PVC, serial markers, VMI
   `Succeeded`, and verified deletion of namespace, PVs, and backing storage.
-- Update payload and failure-injection tests remain explicit follow-up gates; the
-  QEMU smoke target does not claim to exercise them.
+- `ok97-update-tools` verifies pinned `4593.2.3` QEMU and KubeVirt source images,
+  then caches the pinned `4593.2.4` offline update and provider OEM payloads.
+- `ok97-runtime-update-kubevirt` uses two fresh source disks to exercise one
+  healthy update and one declaratively injected failed-target rollback. It
+  records both slot transitions without a guest network, SSH, or Guest Agent
+  mutation.
+- The QEMU smoke target does not claim to exercise update or rollback.
 - `ok97-evidence` summarizes automated results and reports missing manual evidence
   as `NOT_TESTED`, never as success.
 
 The spike harness must live under `docs/spikes/OK-97/` or `scripts/spikes/OK-97/`.
 It must not alter the existing `show`, `show-all`, `build`, or `verify` targets.
+
+## E4 update and rollback execution matrix
+
+The E4 runtime uses pinned stable amd64 artifacts:
+
+- source image: either the QEMU or KubeVirt artifact for `4593.2.3`;
+- target payload: `4593.2.4/flatcar_production_update.gz`;
+- provider profile payload: the matching `4593.2.4/oem-{qemu,kubevirt}.gz`;
+- payload delivery: a host-local or platform-owned read-only disk with no guest
+  NIC or SSH;
+- configuration authority: a strictly rendered Butane/Ignition fixture.
+
+The source image signature and pinned Flatcar image-signing fingerprint are checked
+before either run. The target OS and provider-specific OEM payload digests are
+recorded before attachment, and Flatcar's baked-in update key must accept both
+through `flatcar-update`; bypass flags that weaken payload validation are
+forbidden. Requiring a provider-matched OEM extension is Flatcar provider profile
+semantics and does not extend the shared OS contract.
+
+Two fresh copies of the same source image are required:
+
+| Run | Required observations | Pass gate |
+|---|---|---|
+| Healthy update | source reports `4593.2.3` on `USR-A`; staging reports `UPDATED_NEED_REBOOT` and `USR-B` with higher priority/one try; target reports `4593.2.4` on `USR-B`; `update-engine` marks the target successful | No mixed booted version; source remains intact; target is `successful=1`; guest self-powers off |
+| Forced failed boot | same source/staging observations; an Ignition-installed health gate prevents `update-engine` from marking `USR-B`; an Ignition-installed timer reboots the unaccepted target; GRUB returns to `4593.2.3` on `USR-A` | Failed target was observed on `USR-B` with `successful=0`; rollback is automatic; final active slot/version match the original source; guest self-powers off |
+
+Each run must emit serial phase markers, `VERSION_ID`, `rootdev -s /usr`, and the
+`cgpt` attributes for both USR partitions. The harness fails on a missing,
+duplicated, or out-of-order phase. It must not log in to the guest, use Guest Agent
+mutation, invoke SSH, or reach a public update service.
 
 ## Talos regression guard
 

@@ -195,4 +195,16 @@ ok97-render-kubevirt: ok97-tools ## Render a no-SSH KubeVirt VM for an existing 
 ok97-kubevirt-tools: ## Download and verify the pinned Flatcar KubeVirt image
 	@scripts/spikes/OK-97/install-flatcar-kubevirt.sh
 
+.PHONY: ok97-update-tools
+ok97-update-tools: ## Download pinned Flatcar source image and offline update payload
+	@scripts/spikes/OK-97/install-flatcar-update.sh
+
+.PHONY: ok97-runtime-update
+ok97-runtime-update: ok97-tools ok97-update-tools ## Exercise atomic update and rollback
+	@scripts/spikes/OK-97/run-update-rollback.sh
+
+.PHONY: ok97-runtime-update-kubevirt
+ok97-runtime-update-kubevirt: ok97-tools ok97-update-tools ## Exercise update/rollback on KubeVirt
+	@scripts/spikes/OK-97/run-kubevirt-update.sh
+
 .DEFAULT_GOAL := help

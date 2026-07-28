@@ -1,0 +1,48 @@
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: RENDER_REQUIRED
+  labels:
+    app.kubernetes.io/name: ok97-flatcar-update-spike
+    ok-linux.openkubes.io/profile: flatcar-kubevirt-update-spike
+spec:
+  runStrategy: Manual
+  template:
+    metadata:
+      labels:
+        kubevirt.io/domain: RENDER_REQUIRED
+        ok-linux.openkubes.io/profile: flatcar-kubevirt-update-spike
+    spec:
+      terminationGracePeriodSeconds: 0
+      domain:
+        cpu:
+          cores: 2
+        devices:
+          autoattachPodInterface: false
+          disks:
+            - name: rootdisk
+              disk:
+                bus: virtio
+            - name: payload
+              serial: ok97payload
+              disk:
+                bus: virtio
+                readonly: true
+            - name: ignition
+              cdrom:
+                bus: sata
+                readonly: true
+        resources:
+          requests:
+            memory: 2Gi
+      volumes:
+        - name: rootdisk
+          persistentVolumeClaim:
+            claimName: RENDER_REQUIRED
+        - name: payload
+          persistentVolumeClaim:
+            claimName: RENDER_REQUIRED
+        - name: ignition
+          cloudInitConfigDrive:
+            secretRef:
+              name: RENDER_REQUIRED
