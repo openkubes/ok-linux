@@ -1,0 +1,49 @@
+variant: flatcar
+version: 1.0.0
+storage:
+  files:
+    - path: /etc/flatcar/update.conf
+      overwrite: true
+      mode: 0644
+      contents:
+        inline: |
+          GROUP=ok-linux-stable
+          SERVER=https://updates.invalid/v1/update/
+    - path: /etc/ok-linux/profile.env
+      overwrite: true
+      mode: 0644
+      contents:
+        inline: |
+          OK_LINUX_DISTRIBUTION=flatcar
+          OK_LINUX_PROFILE=flatcar-kubevirt-spike
+          OK_LINUX_VERSION=4593.2.4
+    - path: /etc/ok-linux/kubeadm.yaml
+      overwrite: true
+      mode: 0600
+      contents:
+        inline: |
+          apiVersion: kubeadm.k8s.io/v1beta4
+          kind: InitConfiguration
+          nodeRegistration:
+            criSocket: unix:///run/containerd/containerd.sock
+systemd:
+  units:
+    - name: ok-kubernetes-bootstrap.service
+      enabled: true
+      contents: |
+        [Unit]
+        Description=Declarative Kubernetes bootstrap
+        Wants=network-online.target
+        After=network-online.target containerd.service
+        Requires=containerd.service
+        ConditionPathExists=!/etc/kubernetes/admin.conf
+        ConditionPathExists=/opt/bin/kubeadm
+
+        [Service]
+        Type=oneshot
+        Environment=PATH=/opt/bin:/usr/bin
+        ExecStart=/opt/bin/kubeadm init --config /etc/ok-linux/kubeadm.yaml
+        RemainAfterExit=yes
+
+        [Install]
+        WantedBy=multi-user.target

@@ -1,0 +1,52 @@
+api_version: ok-linux.openkubes.io/v1alpha1
+kind: OSImplementationProfileEvidence
+metadata:
+  name: flatcar-kubevirt-spike
+  status: spike-only
+contract_ref: ADR-Platform-016
+implementation:
+  distribution: flatcar
+  channel: stable
+  version: 4593.2.4
+  butane:
+    version: v0.28.0
+    config_spec: 1.0.0
+  image_identity:
+    algorithm: sha256
+    inputs:
+      - distribution
+      - channel
+      - version
+      - architecture
+      - provider
+      - image_digest
+      - ignition_digest
+architectures:
+  datacenter: [amd64]
+  constrained_edge: [arm64]
+providers:
+  core: qemu
+  overlays: [kubevirt, qemu-arm64]
+lifecycle:
+  provisioning_authority: butane-ignition
+  day2_os_change: node-replacement-from-versioned-input
+  update_mechanism: update-engine-passive-partition
+  rollback_mechanism: grub-automatic-passive-partition
+  sovereign_distribution:
+    boot_images: platform-owned-storage
+    update_payloads: platform-owned-nebraska
+ssh_policy:
+  technically_present: true
+  supported_lifecycle_dependency: false
+  configuration_authority: false
+  recovery_authority: false
+secrets_policy:
+  committed_values_allowed: false
+  ignition_inline_secrets_allowed: false
+  delivery: provider-scoped-runtime-bootstrap
+profile_constraints:
+  - SSH is not a supported installation, mutation, upgrade, rollback, or recovery path.
+  - OS-level Day-2 changes require a new versioned input and node replacement.
+  - Update payloads and boot images are mirrored into platform-owned storage.
+  - Kubernetes bootstrap credentials are injected at runtime and excluded from image identity.
+  - KubeVirt remains spike-only until its non-official upstream support status is accepted and runtime evidence passes.

@@ -1,0 +1,114 @@
+# OK-97 contract-validation result
+
+**Observed:** 2026-07-28
+**Spike disposition:** **Pass with profile constraints** for ADR-Platform-016
+contract fit; **do not adopt a production KubeVirt profile yet**.
+
+## Executive decision
+
+Flatcar can satisfy ADR-Platform-016 without changing the contract, provided the
+Flatcar profile makes these restrictions normative:
+
+1. SSH may be technically present but is never a supported lifecycle,
+   configuration, bootstrap, upgrade, rollback, or recovery authority.
+2. Ignition is the first-boot authority. OS-level Day-2 configuration changes
+   produce a new versioned input and replace/reprovision the node.
+3. Boot images and update payloads are mirrored to platform-owned storage; a
+   public Flatcar service is not required at cluster-creation or update time.
+4. Kubernetes bootstrap secrets are injected at runtime and are not committed
+   to Butane/Ignition or included in reproducible image identity.
+
+This is profile semantics, not a relaxation of the shared contract. No change to
+ADR-Platform-016 is recommended.
+
+The production-profile decision remains **no-go** inside this spike because
+Flatcar documents KubeVirt images but explicitly says KubeVirt is not an officially
+supported/tested platform. A disposable-VM bootstrap/update/rollback run is required
+before adoption. The existing Talos implementation remains the accepted profile.
+
+## Evidence by Jira review criterion
+
+| ID | Result | Evidence | Remaining adoption gate |
+|---|---|---|---|
+| E1 Reproducible provisioning | PASS | Checksum-verified Butane v0.28.0 rendered `fixtures/core.bu` twice under `--strict`; both outputs were `sha256:3929ca29de11cb7c6384c4d97082e1f82e0025363903f71bb723ffbeaa97b279` | None for transpilation |
+| E2 Equivalent rebuild | PASS (model) | Offline identity check is deterministic and changes when the image digest changes; identity `2794706e446368291264305680595088b71f7eb12f0306af45b65a3b30db06fd` | Repeat with mirrored image digest and rendered Ignition digest |
+| E3 No required SSH mutation | PASS (design/static) | Shared contract and profile SSH policy are separate; fixture deny-list passes | Trace a complete disposable-VM lifecycle without SSH |
+| E4 Atomic update/rollback | PASS (mechanism) | Flatcar documents passive-partition updates and automatic GRUB rollback when the new boot is not marked successful | Capture forced-failure runtime record on the chosen provider |
+| E5 Kubernetes bootstrap | PASS (declarative path) | Strictly valid Butane declares an enabled, idempotence-guarded kubeadm systemd unit | Boot and reach a Kubernetes node-ready condition |
+| E6 Provider portability | PASS (structure) | Core Butane is provider-neutral; KubeVirt and QEMU/ARM64 data are isolated overlays | KubeVirt runtime evidence; upstream status remains a profile risk |
+| E7 ARM64 | PASS (artifact/config) | Flatcar publishes ARM64 releases and KubeVirt docs state images are built for amd64 and arm64 | Representative edge hardware boot/update/rollback before edge adoption |
+| E8 Secret handling | PASS (static policy) | Secret scan passes; fixture contains no credentials or authorized keys | Select and exercise provider-scoped bootstrap injection |
+| E9 Day-2 configuration | PASS WITH CONSTRAINT | Profile classifies OS change as replacement from versioned input | Demonstrate replacement convergence in the selected lifecycle controller |
+
+`PASS (mechanism)` and `PASS (design/static)` establish contract fit. They are not
+claims that production runtime behavior was exercised.
+
+## Shared contract vs. Flatcar profile
+
+| Shared ADR-016 guarantee | Flatcar mechanism/restriction |
+|---|---|
+| Immutable, declarative, API-managed lifecycle | Versioned Butane → Ignition on first boot; lifecycle controller replaces nodes for OS config changes |
+| No imperative SSH-based mutation | SSH is excluded as a supported authority even though the service can exist |
+| Versioned image identity | Distribution/channel/version/architecture/provider + verified image digest + Ignition digest |
+| Transactional upgrade | `update-engine` writes the passive partition; reboot swaps active/passive |
+| Sovereign distribution | Mirrored signed boot artifacts plus platform-owned Nebraska/update payload storage |
+| amd64 datacenter | Published amd64 artifacts |
+| ARM64 constrained edge | Published arm64 artifacts; hardware maturity remains profile evidence |
+| A/B unattended rollback at edge | GRUB automatic rollback if the new deployment is not marked successful |
+
+## Source observations
+
+- Flatcar describes Ignition as a versioned, machine-readable first-boot mechanism:
+  <https://www.flatcar.org/docs/latest/provisioning/ignition/>
+- Flatcar’s Ignition specification documents Butane-to-Ignition v3:
+  <https://www.flatcar.org/docs/latest/provisioning/ignition/specification/>
+- The updater writes the passive partition before a reboot swaps active/passive:
+  <https://www.flatcar.org/docs/latest/updates-releases/releases/update-strategies/>
+- Automatic rollback returns to the prior partition when the new boot is not marked
+  successful:
+  <https://www.flatcar.org/docs/latest/diagnostics/manual-rollbacks/>
+- Nebraska can host update payloads without synchronization for an isolated
+  environment:
+  <https://www.flatcar.org/docs/latest/nebraska/managing-updates/>
+- Flatcar publishes signed images and digest manifests:
+  <https://www.flatcar.org/docs/latest/updates-releases/releases/verify-images/>
+  and <https://www.flatcar.org/docs/latest/reference/supply-chain/>
+- Flatcar documents Kubernetes installation through Ignition/systemd-sysext or
+  versioned binaries:
+  <https://www.flatcar.org/docs/latest/orchestrate/kubernetes/getting-started-with-kubernetes/>
+- Flatcar’s KubeVirt guide documents amd64/arm64 images and the current lack of
+  official KubeVirt test coverage:
+  <https://www.flatcar.org/docs/latest/installing/vms/kubevirt/>
+- Current release artifacts are listed for both architectures:
+  <https://www.flatcar.org/releases/>
+- Butane v0.28.0 release and asset digests:
+  <https://github.com/coreos/butane/releases/tag/v0.28.0>
+
+## Reproduction
+
+```sh
+make ok97-static
+BUTANE_BIN=/path/to/checksum-verified-butane-v0.28.0 make ok97-render
+```
+
+Expected committed-profile regression result:
+
+```text
+profiles/kubevirt/profile.yaml: OK
+profiles/kubevirt/machineconfig.yaml: OK
+profiles/kubevirt/schematic.yaml: OK
+profiles/baremetal/profile.yaml: OK
+profiles/edge/profile.yaml: OK
+```
+
+Runtime adoption evidence must record image version and digest, provider,
+architecture, Ignition digest, pre/post-update versions and active partitions,
+failure injection, rollback result, Kubernetes node state, and confirmation that no
+SSH mutation was used.
+
+## Scope outcome
+
+The spike does not add a production profile or a follow-up ok-linux ADR because
+adoption is not yet recommended. It adds only isolated evidence fixtures and
+checks. Talos profile files are unchanged, and existing Talos Makefile targets
+retain their behavior.

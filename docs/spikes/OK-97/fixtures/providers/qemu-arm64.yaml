@@ -1,0 +1,9 @@
+provider: qemu
+architecture: arm64
+image:
+  format: qemu
+  artifact: flatcar_production_qemu_uefi_image.img
+  distribution: platform-owned-image-store
+ignition_transport: qemu-fw-cfg
+profile_status: evidence-only
+upstream_support: documented
