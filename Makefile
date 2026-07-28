@@ -191,4 +191,8 @@ ok97-render-kubevirt: ok97-tools ## Render a no-SSH KubeVirt VM for an existing 
 	@PVC_NAME="$(PVC_NAME)" NAMESPACE="$(NAMESPACE)" \
 		python3 scripts/spikes/OK-97/render-kubevirt.py
 
+.PHONY: ok97-kubevirt-tools
+ok97-kubevirt-tools: ## Download and verify the pinned Flatcar KubeVirt image
+	@scripts/spikes/OK-97/install-flatcar-kubevirt.sh
+
 .DEFAULT_GOAL := help

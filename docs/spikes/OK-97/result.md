@@ -21,21 +21,23 @@ Flatcar profile makes these restrictions normative:
 This is profile semantics, not a relaxation of the shared contract. No change to
 ADR-Platform-016 is recommended.
 
-The production-profile decision remains **no-go** inside this spike because
-Flatcar documents KubeVirt images but explicitly says KubeVirt is not an officially
-supported/tested platform. A disposable-VM bootstrap/update/rollback run is required
-before adoption. The existing Talos implementation remains the accepted profile.
+The production-profile decision remains **no-go** inside this spike. A disposable
+KubeVirt first-boot run now passes, but Flatcar still describes KubeVirt as not
+officially supported/tested, and Kubernetes bootstrap, update, forced rollback,
+node replacement, provider-scoped secret injection, and representative ARM64
+evidence remain open. The existing Talos implementation remains the accepted
+profile.
 
 ## Evidence by Jira review criterion
 
 | ID | Result | Evidence | Remaining adoption gate |
 |---|---|---|---|
 | E1 Reproducible provisioning | PASS | Checksum-verified Butane v0.28.0 rendered `fixtures/core.bu` twice under `--strict`; both outputs were `sha256:3929ca29de11cb7c6384c4d97082e1f82e0025363903f71bb723ffbeaa97b279` | None for transpilation |
-| E2 Equivalent rebuild | PASS (model) | Offline identity check is deterministic and changes when the image digest changes; identity `2794706e446368291264305680595088b71f7eb12f0306af45b65a3b30db06fd` | Repeat with mirrored image digest and rendered Ignition digest |
-| E3 No required SSH mutation | PASS (QEMU runtime) | A signed Flatcar 4593.2.4 image booted from Ignition with no NIC or SSH transport and emitted `ssh_mutation=false` over serial | Repeat on KubeVirt |
+| E2 Equivalent rebuild | PASS (model) | Offline identity check is deterministic and changes when the image digest changes; identity `160f249469e42d2c78476d12a7edfb5b8b29f6d6f0c3b2f981e7e04c987c6960` | Repeat with mirrored image digest and rendered Ignition digest |
+| E3 No required SSH mutation | PASS (QEMU + KubeVirt runtime) | Signed Flatcar 4593.2.4 QEMU and KubeVirt images booted from identical Ignition with no guest network, SSH credential, or SSH lifecycle step and emitted `ssh_mutation=false` over serial | Exercise the same boundary during Kubernetes bootstrap and Day-2 replacement |
 | E4 Atomic update/rollback | PASS (mechanism + A/B presence) | Runtime evidence captured both `USR-A` and `USR-B`; Flatcar documents passive-partition updates and automatic GRUB rollback | Capture an actual update and forced-failure rollback |
 | E5 Kubernetes bootstrap | PASS (declarative path) | Strictly valid Butane declares an enabled, idempotence-guarded kubeadm systemd unit | Boot and reach a Kubernetes node-ready condition |
-| E6 Provider portability | PASS (QEMU runtime/KubeVirt render) | Provider-neutral Ignition booted under QEMU and renders into a stopped, no-network KubeVirt VM consuming a platform-owned PVC | KubeVirt runtime evidence; upstream status remains a profile risk |
+| E6 Provider portability | PASS (QEMU + KubeVirt runtime) | Provider-neutral Ignition digest `99ce84233dab617ef0e5c398b014b08ceecd255fd9e3a0957d29280350db334d` booted under QEMU and KubeVirt; the KubeVirt VM consumed a platform-owned PVC and completed with VMI `Succeeded` | Upstream support status remains a profile risk; add another provider only if adoption scope requires it |
 | E7 ARM64 | PASS (artifact/config) | Flatcar publishes ARM64 releases and KubeVirt docs state images are built for amd64 and arm64 | Representative edge hardware boot/update/rollback before edge adoption |
 | E8 Secret handling | PASS (static policy) | Secret scan passes; fixture contains no credentials or authorized keys | Select and exercise provider-scoped bootstrap injection |
 | E9 Day-2 configuration | PASS WITH CONSTRAINT | Profile classifies OS change as replacement from versioned input | Demonstrate replacement convergence in the selected lifecycle controller |
@@ -90,6 +92,7 @@ claims that production runtime behavior was exercised.
 make ok97-static
 make ok97-evidence
 make ok97-runtime-qemu
+make ok97-kubevirt-tools
 make ok97-render-kubevirt PVC_NAME=<golden-image-pvc> NAMESPACE=<test-namespace>
 ```
 
@@ -109,8 +112,10 @@ failure injection, rollback result, Kubernetes node state, and confirmation that
 SSH mutation was used.
 
 The completed local QEMU run is recorded in
-`runtime-qemu-acceptance-record.md`. It closes the provider-neutral no-SSH boot
-gate, but not the KubeVirt, Kubernetes-bootstrap, update, or rollback gates.
+`runtime-qemu-acceptance-record.md`; the bare-metal KubeVirt run is recorded in
+`kubevirt-runtime-acceptance-record.md`. Together they close the provider runtime
+portion of E3/E6, but not Kubernetes bootstrap, update, rollback, replacement,
+secret injection, or representative ARM64 gates.
 
 ## Scope outcome
 

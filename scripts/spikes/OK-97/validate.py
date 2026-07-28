@@ -90,6 +90,14 @@ def main() -> int:
         {overlay["architecture"] for overlay in overlays} == {"amd64", "arm64"},
         "provider evidence covers amd64 and arm64",
     )
+    kubevirt_overlay = next(
+        overlay for overlay in overlays if overlay["provider"] == "kubevirt"
+    )
+    check(
+        kubevirt_overlay["image"]["artifact"]
+        == "flatcar_production_kubevirt_image.qcow2",
+        "KubeVirt profile selects the Flatcar KubeVirt OEM image",
+    )
 
     fixture_text = "\n".join(
         path.read_text(encoding="utf-8")

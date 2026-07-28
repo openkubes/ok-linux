@@ -2,7 +2,7 @@
 
 **Date:** 2026-07-28
 **Result:** PASS (render only)
-**Runtime status:** NOT TESTED — current context `k3s-ansible` has no KubeVirt/CDI APIs
+**Runtime status:** PASS — see `kubevirt-runtime-acceptance-record.md`
 
 ## Command
 
@@ -37,5 +37,6 @@ make ok97-render-kubevirt \
 ```
 
 This record closes only the manifest-shape and provider-overlay portion of E6.
-Server-side schema validation, VM start, serial evidence, and deletion still require
-an explicitly selected disposable KubeVirt/CDI environment.
+The manifest was subsequently accepted by the KubeVirt v1.8.1 admission path with
+`kubectl create --dry-run=server`. VM start, serial evidence, and cleanup are
+recorded separately so render evidence is not conflated with runtime evidence.

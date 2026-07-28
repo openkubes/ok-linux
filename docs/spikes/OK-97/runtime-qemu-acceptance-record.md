@@ -15,7 +15,7 @@
 | Signing subkey used by artifact | `52F145DFD00BBDCD928CBB5A32DA80F91EF52974` |
 | Butane | `v0.28.0`, checksum-verified |
 | Butane config | `fixtures/runtime-smoke.bu` |
-| Rendered Ignition SHA-256 | `9b9f2deac1122015b6a5624a0b9e3c9f57d1d2d29b4b42a36f50308523d728d8` |
+| Rendered Ignition SHA-256 | `99ce84233dab617ef0e5c398b014b08ceecd255fd9e3a0957d29280350db334d` |
 | Host | Darwin 25.3.0, x86_64 |
 | Hypervisor | QEMU 11.0.3, TCG |
 
@@ -52,7 +52,7 @@ Ignition finished successfully
 OK97_RUNTIME_BEGIN
 VERSION_ID=4593.2.4
 ticket=OK-97
-profile=flatcar-qemu-runtime-smoke
+profile=flatcar-contract-runtime-smoke
 authority=ignition
 ssh_mutation=false
 vda3  USR-A
@@ -69,7 +69,7 @@ The machine-readable ignored run record reported:
   "status": "PASS",
   "flatcar_version": "4593.2.4",
   "image_sha256": "84100f7e9618fc7ab28dc08c168fd6d355e48d205a4e78ba744efc93c2a772e0",
-  "ignition_sha256": "9b9f2deac1122015b6a5624a0b9e3c9f57d1d2d29b4b42a36f50308523d728d8",
+  "ignition_sha256": "99ce84233dab617ef0e5c398b014b08ceecd255fd9e3a0957d29280350db334d",
   "ssh_transport_configured": false,
   "evidence_marker": "OK97_RUNTIME_PASS"
 }
@@ -90,7 +90,6 @@ transactional until an update payload and failed-boot rollback are exercised.
 
 ## Remaining gates
 
-- KubeVirt boot using the provider overlay
 - Declarative Kubernetes bootstrap to Node Ready
 - Platform-owned image/PVC and update-payload distribution
 - Actual passive-partition update

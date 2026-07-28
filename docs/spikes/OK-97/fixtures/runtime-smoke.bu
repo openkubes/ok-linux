@@ -11,7 +11,7 @@ storage:
       contents:
         inline: |
           ticket=OK-97
-          profile=flatcar-qemu-runtime-smoke
+          profile=flatcar-contract-runtime-smoke
           authority=ignition
           ssh_mutation=false
 systemd:

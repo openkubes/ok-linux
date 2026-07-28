@@ -49,4 +49,4 @@ profile_constraints:
   - OS-level Day-2 changes require a new versioned input and node replacement.
   - Update payloads and boot images are mirrored into platform-owned storage.
   - Kubernetes bootstrap credentials are injected at runtime and excluded from image identity.
-  - KubeVirt remains spike-only until its non-official upstream support status is accepted and runtime evidence passes.
+  - KubeVirt remains spike-only until its non-official upstream support status is accepted and the remaining adoption gates pass.

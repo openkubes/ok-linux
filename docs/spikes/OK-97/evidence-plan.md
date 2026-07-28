@@ -75,6 +75,7 @@ make -C ok-linux ok97-render
 make -C ok-linux ok97-evidence
 make -C ok-linux ok97-runtime-tools
 make -C ok-linux ok97-runtime-qemu
+make -C ok-linux ok97-kubevirt-tools
 make -C ok-linux ok97-render-kubevirt \
   PVC_NAME=<platform-owned-golden-image-pvc> NAMESPACE=<test-namespace>
 ```
@@ -88,8 +89,15 @@ make -C ok-linux ok97-render-kubevirt \
   fingerprint, verifies the image signature, and records the image digest.
 - `ok97-runtime-qemu` boots a fresh copy with no NIC or SSH transport, captures
   Ignition and A/B partition evidence through the serial device, and powers off.
+- `ok97-kubevirt-tools` downloads the provider-specific
+  `flatcar_production_kubevirt_image.qcow2`, checks the same pinned Flatcar signing
+  key, verifies the detached signature, and records the image digest. The generic
+  QEMU OEM image is not a valid substitute for the ConfigDrive profile.
 - `ok97-render-kubevirt` embeds the same strictly rendered Ignition in a stopped
   KubeVirt VM that consumes an existing platform-owned PVC and has no pod interface.
+- A captured KubeVirt runtime run additionally requires server-side schema
+  validation, a locally uploaded platform-owned PVC, serial markers, VMI
+  `Succeeded`, and verified deletion of namespace, PVs, and backing storage.
 - Update payload and failure-injection tests remain explicit follow-up gates; the
   QEMU smoke target does not claim to exercise them.
 - `ok97-evidence` summarizes automated results and reports missing manual evidence
