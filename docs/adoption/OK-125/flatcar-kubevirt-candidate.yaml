@@ -28,6 +28,8 @@ artifacts:
       published: false
   kubernetes_payload:
     version: v1.34.1
+    digest: sha256:46143b0f7abce264e61ea68e890efa18136a5d29bd98d5a52b97c24851025b31
+    verification: cosign-keyless-binaries
     delivery: platform-owned-golden-image
     published: false
 
@@ -56,7 +58,7 @@ upstream_basis:
 
 identity:
   algorithm: sha256
-  digest: sha256:eac718c52eb592d49c584434bfda5fedf840dd8fe1719746fa62611b2b3393fd
+  digest: sha256:97a2d4aeccf48e4caf98d5da19971386f17bb80e51575e6747d8caf037ef6339
   inputs:
     - contract_ref
     - distribution
@@ -67,6 +69,7 @@ identity:
     - boot_image_digest
     - bootstrap_format
     - kubernetes_version
+    - kubernetes_payload_digest
 
 runtime_gates:
   G1_kubernetes_node_ready: NOT_TESTED

@@ -16,6 +16,8 @@ import yaml
 ROOT = Path(__file__).resolve().parents[3]
 ADOPTION = ROOT / "docs" / "adoption" / "OK-125"
 CANDIDATE_PATH = ADOPTION / "flatcar-kubevirt-candidate.yaml"
+ARTIFACT_MANIFEST_PATH = ADOPTION / "artifact-manifest.yaml"
+PUBLICATION_BOUNDARY_PATH = ADOPTION / "publication-boundary.yaml"
 PLAN_PATH = ADOPTION / "evidence-plan.md"
 TALOS_BASELINE_PATH = ROOT / "docs" / "spikes" / "OK-97" / "talos-baseline.sha256"
 RESULTS: list[dict[str, str]] = []
@@ -25,6 +27,35 @@ EXPECTED_BOOT_DIGEST = (
 EXPECTED_CAPK_TEMPLATE_DIGEST = (
     "sha256:cc11e9caa0e9ba6284f7f1b47b612d8c52a5bb9a14e66a642a1bfa4719ebae13"
 )
+EXPECTED_KUBERNETES_BUNDLE_DIGEST = (
+    "sha256:46143b0f7abce264e61ea68e890efa18136a5d29bd98d5a52b97c24851025b31"
+)
+EXPECTED_ARTIFACT_DIGESTS = {
+    "flatcar": {
+        "amd64": {
+            "boot_image": "6ed6c46d843c8d2a56b2213edf6888e8a65984a92bd06f15e2cec0880a834704",
+            "update_payload": "0237ffb1754a513b3e3d1ceaa8f05812b16ba4790f383dfd58b2ef62d7b53314",
+            "oem_payload": "f6161989c74beded01075183b66c0e37013eeb58687b5ec69e7d58208b133d12",
+        },
+        "arm64": {
+            "boot_image": "db37ee0c1202d4529be5aa4979e99d62883a19606780a44f029bfb365dac9624",
+            "update_payload": "db77af6d61eaa6d873e8a3c65bfe09e7bf3367bacd8e1fe087fb8ab68db5d77f",
+            "oem_payload": "8f361374375dc3ae1f7784f3135f9bd4a729b3a2c61e5aaf1da6800528c3a749",
+        },
+    },
+    "kubernetes": {
+        "amd64": {
+            "kubeadm": "20654fd7c5155057af5c30b86c52c9ba169db6229eee6ac7abab4309df4172e7",
+            "kubelet": "5a72c596c253ea0b0e5bcc6f29903fd41d1d542a7cadf3700c165a2a041a8d82",
+            "kubectl": "7721f265e18709862655affba5343e85e1980639395d5754473dafaadcaa69e3",
+        },
+        "arm64": {
+            "kubeadm": "b0dc5cf091373caf87d069dc3678e661464837e4f10156f1436bd35a9a7db06b",
+            "kubelet": "6a66bc08d6c637fcea50c19063cf49e708fde1630a7f1d4ceca069a45a87e6f1",
+            "kubectl": "420e6110e3ba7ee5a3927b5af868d18df17aae36b720529ffa4e9e945aa95450",
+        },
+    },
+}
 EXPECTED_IDENTITY_INPUTS = [
     "contract_ref",
     "distribution",
@@ -35,6 +66,7 @@ EXPECTED_IDENTITY_INPUTS = [
     "boot_image_digest",
     "bootstrap_format",
     "kubernetes_version",
+    "kubernetes_payload_digest",
 ]
 
 
@@ -67,6 +99,7 @@ def identity_input(candidate: dict) -> dict:
         "boot_image_digest": artifacts["boot_image"]["digest"],
         "bootstrap_format": candidate["bootstrap"]["format"],
         "kubernetes_version": artifacts["kubernetes_payload"]["version"],
+        "kubernetes_payload_digest": artifacts["kubernetes_payload"]["digest"],
     }
 
 
@@ -110,6 +143,8 @@ def write_result(identity: str | None = None, error: str | None = None) -> None:
 
 def main() -> int:
     candidate = load_yaml(CANDIDATE_PATH)
+    artifact_manifest = load_yaml(ARTIFACT_MANIFEST_PATH)
+    publication_boundary = load_yaml(PUBLICATION_BOUNDARY_PATH)
     plan = PLAN_PATH.read_text(encoding="utf-8")
     candidate_text = CANDIDATE_PATH.read_text(encoding="utf-8")
 
@@ -149,11 +184,72 @@ def main() -> int:
         and distribution["claim"],
         "golden image is platform-scoped and still unpublished",
     )
+    kubernetes_payload = candidate["artifacts"]["kubernetes_payload"]
     check(
-        candidate["artifacts"]["kubernetes_payload"]["delivery"]
-        == "platform-owned-golden-image"
-        and candidate["artifacts"]["kubernetes_payload"]["published"] is False,
+        kubernetes_payload["delivery"] == "platform-owned-golden-image"
+        and kubernetes_payload["published"] is False
+        and kubernetes_payload["digest"] == EXPECTED_KUBERNETES_BUNDLE_DIGEST
+        and kubernetes_payload["verification"] == "cosign-keyless-binaries",
         "Kubernetes payload remains an explicit publication blocker",
+    )
+
+    flatcar_manifest = artifact_manifest["flatcar"]
+    kubernetes_manifest = artifact_manifest["kubernetes"]
+    check(
+        artifact_manifest["metadata"]["status"] == "adoption-input"
+        and flatcar_manifest["version"] == "4593.2.4"
+        and set(flatcar_manifest["architectures"]) == {"amd64", "arm64"}
+        and set(kubernetes_manifest["architectures"]) == {"amd64", "arm64"},
+        "artifact verification manifest covers pinned amd64 and arm64 inputs",
+    )
+    check(
+        flatcar_manifest["image_signing"]["primary_fingerprint"]
+        == "F88CFEDEFF29A5B4D9523864E25D9AED0593B34A"
+        and flatcar_manifest["update_signing"]["key_sha256"]
+        == "b6a8227f835a4a56988241eaeeda57a19ef5ff413c8533fd791827be2c15dd6c",
+        "Flatcar image and update trust roots are pinned independently",
+    )
+    check(
+        kubernetes_manifest["distribution"] == "signed-upstream-binaries"
+        and kubernetes_manifest["sysext_release_status"]
+        == "rejected-no-signature-or-release-attestation"
+        and kubernetes_manifest["architectures"]["amd64"]["bundle_digest"]
+        == EXPECTED_KUBERNETES_BUNDLE_DIGEST,
+        "unsigned Kubernetes sysext is rejected and signed payload identity is pinned",
+    )
+    observed_flatcar_digests = {
+        arch: {
+            artifact: config["sha256"]
+            for artifact, config in values.items()
+            if artifact in {"boot_image", "update_payload", "oem_payload"}
+        }
+        for arch, values in flatcar_manifest["architectures"].items()
+    }
+    observed_kubernetes_digests = {
+        arch: values["binaries"]
+        for arch, values in kubernetes_manifest["architectures"].items()
+    }
+    check(
+        observed_flatcar_digests == EXPECTED_ARTIFACT_DIGESTS["flatcar"]
+        and observed_kubernetes_digests == EXPECTED_ARTIFACT_DIGESTS["kubernetes"],
+        "all architecture-specific artifact digests are fail-closed pins",
+    )
+    check(
+        publication_boundary["metadata"]["status"] == "blocked"
+        and publication_boundary["target"]
+        == {
+            "provider": "kubevirt",
+            "namespace": "ok-images",
+            "persistent_volume_claim": (
+                "flatcar-stable-4593-2-4-amd64-kubevirt"
+            ),
+            "ownership_label": "ok-linux.openkubes.io/ticket=OK-125",
+        }
+        and publication_boundary["guards"]["cluster_mutation_implemented"]
+        is False
+        and publication_boundary["guards"]["overwrite_allowed"] is False
+        and publication_boundary["guards"]["delete_allowed"] is False,
+        "KubeVirt publication remains create-only and fail-closed",
     )
 
     bootstrap = candidate["bootstrap"]

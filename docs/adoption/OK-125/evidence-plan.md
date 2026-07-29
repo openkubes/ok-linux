@@ -105,6 +105,29 @@ make ok125-evidence
 - `ok125-publish-kubevirt` publishes the verified amd64 image to explicitly
   named platform-owned storage. Cluster creation must not require a public
   Flatcar, GitHub, or Kubernetes endpoint.
+
+The publication target is initially a fail-closed boundary: it exits
+`BLOCKED` without contacting Kubernetes until a digest-pinned golden image
+containing the verified Kubernetes binaries exists and a reviewed create-only
+uploader is enabled. Publishing the verified upstream Flatcar base image alone
+would not satisfy G1 and is forbidden.
+
+### Artifact trust decision
+
+The `flatcar/sysext-bakery` Kubernetes `v1.34.1` release is not an accepted
+input because that release provides neither a verifiable release signature nor
+a GitHub artifact attestation. The artifact target therefore verifies the
+official Kubernetes `kubeadm`, `kubelet`, and `kubectl` binaries with their
+published SHA-256 values and keyless Cosign certificates. Their canonical,
+architecture-specific bundle identity is an input to the Flatcar profile
+identity.
+
+Flatcar boot images are verified with the official image-signing key and an
+exact primary fingerprint. Update and OEM payloads are verified separately
+with the embedded `update_engine` RSA signature and a public key reproducibly
+extracted from the signed Flatcar image. Availability of an ARM64 artifact is
+artifact evidence only; it does not satisfy the representative-hardware gate
+G4.
 - `ok125-evidence` aggregates committed static and captured runtime results and
   derives the overall status from the individual gates.
 

@@ -1,0 +1,33 @@
+apiVersion: ok-linux.openkubes.io/v1alpha1
+kind: KubeVirtImagePublicationBoundary
+metadata:
+  name: flatcar-kubevirt-4593-2-4-amd64
+  ticket: OK-125
+  status: blocked
+
+source:
+  architecture: amd64
+  required_artifact_evidence: artifacts-amd64.json
+  required_artifact_evidence_status: PASS
+  required_payload_delivery: platform-owned-golden-image
+  required_components:
+    - verified Flatcar KubeVirt boot image
+    - verified Kubernetes kubeadm binary
+    - verified Kubernetes kubelet binary
+    - verified Kubernetes kubectl binary
+  blocker: no digest-pinned golden image containing the verified Kubernetes payload exists
+
+target:
+  provider: kubevirt
+  namespace: ok-images
+  persistent_volume_claim: flatcar-stable-4593-2-4-amd64-kubevirt
+  ownership_label: ok-linux.openkubes.io/ticket=OK-125
+
+guards:
+  explicit_kubeconfig_required: true
+  clean_source_commit_required: true
+  create_only: true
+  overwrite_allowed: false
+  delete_allowed: false
+  current_context_fallback_allowed: false
+  cluster_mutation_implemented: false

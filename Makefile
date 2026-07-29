@@ -221,4 +221,25 @@ ok125-static: ## Validate the gated OK-125 Flatcar candidate offline
 	@OK125_RESULT=docs/adoption/OK-125/.evidence/static.json \
 		python3 scripts/adoption/OK-125/validate.py
 
+.PHONY: ok125-update-key
+ok125-update-key: ok97-tools ok97-runtime-tools ## Extract Flatcar update key from the signed image
+	@scripts/adoption/OK-125/extract-update-key.sh
+
+.PHONY: ok125-tools
+ok125-tools: ## Install checksum-pinned artifact verification tools
+	@scripts/adoption/OK-125/install-cosign.sh
+
+.PHONY: ok125-artifacts
+ok125-artifacts: ## Verify signed Flatcar/Kubernetes inputs (ARCH=amd64|arm64)
+	@if [ "$(ARCH)" != "amd64" ] && [ "$(ARCH)" != "arm64" ]; then \
+		echo "ERROR: set ARCH=amd64 or ARCH=arm64" >&2; \
+		exit 2; \
+	fi
+	@$(MAKE) --no-print-directory ok125-tools
+	@python3 scripts/adoption/OK-125/verify_artifacts.py --arch "$(ARCH)"
+
+.PHONY: ok125-publish-kubevirt
+ok125-publish-kubevirt: ## Enforce the fail-closed KubeVirt publication boundary
+	@python3 scripts/adoption/OK-125/publication_preflight.py
+
 .DEFAULT_GOAL := help
