@@ -53,6 +53,9 @@ def main() -> int:
     pod_spec = manifest["spec"]["template"]["spec"]
     volumes = {volume["name"]: volume for volume in pod_spec["volumes"]}
     volumes["rootdisk"]["persistentVolumeClaim"]["claimName"] = pvc_name
+    # This credential-free static render keeps Ignition inline so the manifest
+    # is self-contained. Runtime update evidence separately exercises the
+    # installed KubeVirt controller's ConfigDrive Secret reference path.
     volumes["ignition"]["cloudInitConfigDrive"]["userData"] = json.dumps(
         ignition, sort_keys=True, separators=(",", ":")
     )
@@ -79,6 +82,7 @@ def main() -> int:
                 "pvc_name": pvc_name,
                 "pod_network_attached": False,
                 "ssh_credentials_present": False,
+                "ignition_transport": "cloudInitConfigDrive.userData",
                 "ignition_sha256": ignition_digest,
                 "manifest_sha256": manifest_digest,
             },

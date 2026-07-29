@@ -55,7 +55,7 @@ source or captured run record. “Not tested” is not a pass.
 |---|---|---|---|---|
 | E1 | Reproducible Butane/Ignition provisioning | shared: versioned machine-readable desired state; Flatcar: Butane/Ignition | Render the same pinned Butane input twice with a pinned Butane release; compare SHA-256 digests; validate both rendered Ignition documents | Both renders are valid and byte-identical; versions and input digest are recorded |
 | E2 | Equivalent rebuild from the same declarative input | shared: versioned image identity; Flatcar: image + Ignition identity | Compute the profile identity twice from canonical profile metadata, image digest, and rendered Ignition digest; compare identities | Identical input produces identical identity; changing image or config changes identity |
-| E3 | Installation and change paths without required SSH mutation | shared contract plus Flatcar operational constraint | Static deny-list scan of spike automation/docs for `ssh`, `scp`, remote shell, package-manager mutation, and ad-hoc `/etc` writes; manual lifecycle trace from provisioning through replacement | No supported step invokes SSH or a parallel mutation authority; Day-2 OS changes use replacement/reprovision or an explicitly declarative supported mechanism |
+| E3 | Installation and change paths without required SSH mutation | shared contract plus Flatcar operational constraint | Heuristic static deny-list lint of spike automation/docs for `ssh`, `scp`, remote shell, package-manager mutation, and ad-hoc `/etc` writes; manual lifecycle trace from provisioning through replacement | No supported step invokes SSH or a parallel mutation authority; Day-2 OS changes use replacement/reprovision or an explicitly declarative supported mechanism |
 | E4 | Atomic update and rollback/recovery | shared: transactional upgrade; edge: A/B unattended rollback | Capture upstream mechanism evidence; in a disposable VM, record active/passive partition and version before update, after update, and after forced rollback/failure | No partially upgraded booted state; previous deployment remains bootable. Edge pass additionally requires unattended rollback evidence |
 | E5 | Kubernetes bootstrap path | shared: OS is usable for Kubernetes nodes; Flatcar profile semantics | Validate declarative systemd/containerd/kubelet or kubeadm bootstrap units in rendered Ignition; VM run records service state and node bootstrap without SSH mutation | Bootstrap inputs are declarative and versioned; no SSH mutation is required |
 | E6 | Provider portability | profile semantics | Validate a provider-neutral core plus provider overlays; render at least KubeVirt/QEMU and one non-KubeVirt target without changing shared core | Provider differences are isolated to overlays/Provider Values; shared contract and core config remain unchanged |
@@ -110,6 +110,14 @@ OK97_KUBECONFIG=<explicit-kubeconfig> \
 - The QEMU smoke target does not claim to exercise update or rollback.
 - `ok97-evidence` summarizes automated results and reports missing manual evidence
   as `NOT_TESTED`, never as success.
+
+The deny-list is evidence hygiene, not a security boundary; runtime topology and
+lifecycle observations remain authoritative. The credential-free static KubeVirt
+render intentionally uses inline `cloudInitConfigDrive.userData` for a
+self-contained artifact. The update runtime uses
+`cloudInitConfigDrive.secretRef` with KubeVirt v1.8.1's required `userdata` key to
+exercise that controller transport. The referenced value is still versioned
+Ignition without credentials; this does not claim to validate secret injection.
 
 The spike harness must live under `docs/spikes/OK-97/` or `scripts/spikes/OK-97/`.
 It must not alter the existing `show`, `show-all`, `build`, or `verify` targets.

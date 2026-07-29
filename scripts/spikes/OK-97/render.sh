@@ -19,12 +19,23 @@ if ! command -v "$butane" >/dev/null 2>&1; then
   exit 2
 fi
 
+sha256_file() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "$1" | awk '{print $1}'
+  else
+    echo "ERROR: shasum or sha256sum is required" >&2
+    return 2
+  fi
+}
+
 mkdir -p "$out"
 "$butane" --strict --pretty < "$spike/fixtures/core.bu" > "$out/ignition-1.json"
 "$butane" --strict --pretty < "$spike/fixtures/core.bu" > "$out/ignition-2.json"
 
-digest_one=$(shasum -a 256 "$out/ignition-1.json" | awk '{print $1}')
-digest_two=$(shasum -a 256 "$out/ignition-2.json" | awk '{print $1}')
+digest_one=$(sha256_file "$out/ignition-1.json")
+digest_two=$(sha256_file "$out/ignition-2.json")
 
 if [ "$digest_one" != "$digest_two" ]; then
   echo "FAIL: repeated Butane renders differ" >&2

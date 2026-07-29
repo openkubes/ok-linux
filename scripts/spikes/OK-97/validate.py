@@ -30,10 +30,36 @@ def canonical_digest(value) -> str:
 
 
 def check(condition: bool, message: str) -> None:
-    RESULTS.append({"check": message, "status": "PASS" if condition else "FAIL"})
-    if not condition:
-        raise AssertionError(message)
-    print(f"PASS {message}")
+    status = "PASS" if condition else "FAIL"
+    RESULTS.append({"check": message, "status": status})
+    print(f"{status} {message}", file=sys.stdout if condition else sys.stderr)
+
+
+def result_status() -> str:
+    return (
+        "PASS"
+        if RESULTS and all(result["status"] == "PASS" for result in RESULTS)
+        else "FAIL"
+    )
+
+
+def write_result(identity=None, error=None) -> None:
+    result_path = os.environ.get("OK97_RESULT")
+    if not result_path:
+        return
+    payload = {
+        "schema_version": 1,
+        "suite": "OK-97-static",
+        "status": result_status(),
+        "checks": RESULTS,
+    }
+    if identity is not None:
+        payload["identity"] = identity
+    if error is not None:
+        payload["error"] = error
+    path = Path(result_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
 
 def main() -> int:
@@ -104,6 +130,8 @@ def main() -> int:
         for path in sorted(FIXTURES.rglob("*"))
         if path.is_file()
     )
+    # Evidence-hygiene lint for committed spike fixtures. This intentionally
+    # complements review/runtime evidence; it is not a security boundary.
     forbidden_commands = re.compile(
         r"(?mi)^\s*(?:execstart=)?\s*(?:sudo\s+)?"
         r"(?:ssh|scp|sftp|apt(?:-get)?|dnf|yum|apk)\b"
@@ -155,30 +183,21 @@ def main() -> int:
     )
 
     print(f"IDENTITY {first}")
-    result_path = os.environ.get("OK97_RESULT")
-    if result_path:
-        path = Path(result_path)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(
-            json.dumps(
-                {
-                    "schema_version": 1,
-                    "suite": "OK-97-static",
-                    "status": "PASS",
-                    "identity": first,
-                    "checks": RESULTS,
-                },
-                indent=2,
-            )
-            + "\n",
-            encoding="utf-8",
-        )
-    return 0
+    write_result(identity=first)
+    return 0 if result_status() == "PASS" else 1
 
 
 if __name__ == "__main__":
     try:
         raise SystemExit(main())
-    except (AssertionError, KeyError, TypeError, yaml.YAMLError) as error:
+    except (KeyError, TypeError, yaml.YAMLError) as error:
+        RESULTS.append(
+            {
+                "check": "validator execution",
+                "status": "FAIL",
+                "detail": str(error),
+            }
+        )
+        write_result(error=str(error))
         print(f"FAIL {error}", file=sys.stderr)
         raise SystemExit(1)

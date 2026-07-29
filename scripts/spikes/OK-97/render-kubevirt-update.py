@@ -94,6 +94,9 @@ def main() -> int:
     ignition_path = out / "ignition.json"
     result_path = out / "render-result.json"
     ignition_path.write_bytes(rendered)
+    # KubeVirt v1.8.1 requires the key name "userdata" for this
+    # cloudInitConfigDrive.secretRef path. The value is credential-free,
+    # versioned Ignition; Secret is transport here, not a secret-value claim.
     secret = {
         "apiVersion": "v1",
         "kind": "Secret",

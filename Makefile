@@ -164,7 +164,14 @@ help: ## Show this help
 ok97-static: ## Run offline OK-97 contract/profile separation checks
 	@OK97_RESULT=docs/spikes/OK-97/.evidence/static.json \
 		python3 scripts/spikes/OK-97/validate.py
-	@shasum -a 256 -c docs/spikes/OK-97/talos-baseline.sha256
+	@if command -v sha256sum >/dev/null 2>&1; then \
+		sha256sum -c docs/spikes/OK-97/talos-baseline.sha256; \
+	elif command -v shasum >/dev/null 2>&1; then \
+		shasum -a 256 -c docs/spikes/OK-97/talos-baseline.sha256; \
+	else \
+		echo "ERROR: shasum or sha256sum is required" >&2; \
+		exit 2; \
+	fi
 
 .PHONY: ok97-tools
 ok97-tools: ## Install checksum-verified Butane v0.28.0 for OK-97
