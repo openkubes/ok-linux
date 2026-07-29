@@ -102,9 +102,16 @@ g2_replacement_candidates:
     semantic_delta: test-only-unhealthy-replacement
     identity: sha256:fd0981887afe2af5b3b7acfeac39de71a2029d57811982c4d52fd2a7bf8630ff
 
+runtime_evidence:
+  acceptance_record: docs/adoption/OK-125/runtime-acceptance-record.md
+  completed_at: "2026-07-29T17:26:24Z"
+  ok_cluster_g1_g3_commit: 615feb304d576a0cc05edb2adcc4418ba5527474
+  ok_cluster_g2_commit: 74267236cb5752bb7e1f521b3a5eab3c95d1e49b
+  cleanup_status: PASS
+
 runtime_gates:
-  G1_kubernetes_node_ready: NOT_TESTED
-  G2_day2_node_replacement: NOT_TESTED
-  G3_provider_scoped_bootstrap_secret: NOT_TESTED
+  G1_kubernetes_node_ready: PASS
+  G2_day2_node_replacement: PASS
+  G3_provider_scoped_bootstrap_secret: PASS
   G4_arm64_boot_update_rollback: NOT_TESTED
   G5_flatcar_kubevirt_support_decision: NOT_DECIDED

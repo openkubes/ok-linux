@@ -1,7 +1,6 @@
 # OK-125 Flatcar production-adoption evidence plan
 
-**Status:** approved execution plan; implementation and runtime gates are not yet
-complete
+**Status:** approved execution plan; G1–G3 passed, G4 and G5 remain open
 
 **Ticket:** [OK-125](https://kubernauts.atlassian.net/browse/OK-125)
 
@@ -11,8 +10,9 @@ complete
 
 **Current execution state:** the digest-pinned amd64 golden image was published
 create-only to `ok-images/flatcar-stable-4593-2-4-amd64-kubevirt` on 2026-07-29.
-This satisfies only the artifact-availability prerequisite; G1–G4 remain
-`NOT_TESTED` and G5 remains `NOT_DECIDED`.
+G1, G2, and G3 subsequently passed on the disposable KubeVirt runtime and are
+recorded in `runtime-acceptance-record.md`. G4 remains `NOT_TESTED`, G5 remains
+`NOT_DECIDED`, and the candidate remains non-deployable.
 
 ## Decision boundary
 

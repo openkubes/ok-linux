@@ -19,6 +19,7 @@ CANDIDATE_PATH = ADOPTION / "flatcar-kubevirt-candidate.yaml"
 ARTIFACT_MANIFEST_PATH = ADOPTION / "artifact-manifest.yaml"
 PUBLICATION_BOUNDARY_PATH = ADOPTION / "publication-boundary.yaml"
 PUBLICATION_RECORD_PATH = ADOPTION / "kubevirt-publication-record.md"
+RUNTIME_RECORD_PATH = ADOPTION / "runtime-acceptance-record.md"
 PUBLISHER_PATH = ROOT / "scripts" / "adoption" / "OK-125" / "publish_kubevirt.py"
 PLAN_PATH = ADOPTION / "evidence-plan.md"
 TALOS_BASELINE_PATH = ROOT / "docs" / "spikes" / "OK-97" / "talos-baseline.sha256"
@@ -165,6 +166,7 @@ def main() -> int:
     plan = PLAN_PATH.read_text(encoding="utf-8")
     candidate_text = CANDIDATE_PATH.read_text(encoding="utf-8")
     publication_record = PUBLICATION_RECORD_PATH.read_text(encoding="utf-8")
+    runtime_record = RUNTIME_RECORD_PATH.read_text(encoding="utf-8")
     publisher_text = PUBLISHER_PATH.read_text(encoding="utf-8")
 
     check(
@@ -433,15 +435,45 @@ def main() -> int:
 
     gates = candidate["runtime_gates"]
     expected_gates = {
-        "G1_kubernetes_node_ready": "NOT_TESTED",
-        "G2_day2_node_replacement": "NOT_TESTED",
-        "G3_provider_scoped_bootstrap_secret": "NOT_TESTED",
+        "G1_kubernetes_node_ready": "PASS",
+        "G2_day2_node_replacement": "PASS",
+        "G3_provider_scoped_bootstrap_secret": "PASS",
         "G4_arm64_boot_update_rollback": "NOT_TESTED",
         "G5_flatcar_kubevirt_support_decision": "NOT_DECIDED",
     }
     check(
         gates == expected_gates,
-        "no runtime or support gate is claimed from static evidence",
+        "runtime PASS claims stay bounded while G4 and G5 remain open",
+    )
+    check(
+        candidate["runtime_evidence"]
+        == {
+            "acceptance_record": (
+                "docs/adoption/OK-125/runtime-acceptance-record.md"
+            ),
+            "completed_at": "2026-07-29T17:26:24Z",
+            "ok_cluster_g1_g3_commit": (
+                "615feb304d576a0cc05edb2adcc4418ba5527474"
+            ),
+            "ok_cluster_g2_commit": (
+                "74267236cb5752bb7e1f521b3a5eab3c95d1e49b"
+            ),
+            "cleanup_status": "PASS",
+        }
+        and all(
+            term in runtime_record
+            for term in (
+                "G1 Kubernetes bootstrap to Node Ready: `PASS`",
+                "G2 Day-2 node replacement, expected failure, and revert: `PASS`",
+                "G3 provider-scoped bootstrap Secret injection: `PASS`",
+                "G4 representative ARM64 boot/update/rollback: `NOT_TESTED`",
+                "G5 Flatcar-on-KubeVirt support decision: `NOT_DECIDED`",
+                "workload API unavailable for 17 seconds",
+                "mutable Machine labels were not accepted",
+                "original UID",
+            )
+        ),
+        "G1-G3 PASS claims are bound to the curated runtime and cleanup record",
     )
     check(
         candidate["upstream_basis"]["capk_version"] == "v0.11.2"
@@ -456,8 +488,11 @@ def main() -> int:
         r"(?im)^\s*sshAuthorizedKeys\s*:",
     )
     check(
-        not any(re.search(pattern, candidate_text) for pattern in secret_patterns),
-        "candidate contains no secret or authorized-key value",
+        not any(
+            re.search(pattern, candidate_text + "\n" + runtime_record)
+            for pattern in secret_patterns
+        ),
+        "candidate and runtime record contain no secret or authorized-key value",
     )
 
     expected_plan_terms = (
