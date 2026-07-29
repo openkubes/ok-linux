@@ -111,6 +111,15 @@ def identity_input(candidate: dict) -> dict:
     }
 
 
+def replacement_identity(base_identity: str, profile_revision: int) -> str:
+    return canonical_digest(
+        {
+            "base_identity": base_identity,
+            "profile_revision": profile_revision,
+        }
+    )
+
+
 def validate_talos_baseline() -> None:
     for line in TALOS_BASELINE_PATH.read_text(encoding="utf-8").splitlines():
         expected, relative = line.split(maxsplit=1)
@@ -477,6 +486,35 @@ def main() -> int:
     check(
         canonical_digest(changed) != computed_identity,
         "a version change produces a replacement identity",
+    )
+    replacement = candidate["g2_replacement_candidates"]
+    healthy = replacement["healthy"]
+    unhealthy = replacement["deliberately_unhealthy"]
+    check(
+        replacement["status"] == "test-only"
+        and replacement["deployable"] is False
+        and replacement["identity_inputs"]
+        == ["base_identity", "profile_revision"]
+        and replacement["baseline"]
+        == {
+            "profile_revision": 1,
+            "identity": computed_identity,
+        },
+        "G2 replacement candidates remain test-only and identity-bound",
+    )
+    check(
+        healthy["profile_revision"] == 2
+        and healthy["semantic_delta"]
+        == "report-declared-os-identity-on-node"
+        and healthy["identity"]
+        == replacement_identity(computed_identity, 2)
+        and unhealthy["profile_revision"] == 3
+        and unhealthy["semantic_delta"]
+        == "test-only-unhealthy-replacement"
+        and unhealthy["identity"]
+        == replacement_identity(computed_identity, 3)
+        and healthy["identity"] != unhealthy["identity"],
+        "G2 healthy and deliberately unhealthy profile identities are canonical",
     )
 
     validate_talos_baseline()

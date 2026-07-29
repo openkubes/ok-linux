@@ -81,6 +81,27 @@ identity:
     - kubernetes_version
     - kubernetes_payload_digest
 
+# G2 uses non-deployable profile revisions over the same verified image. The
+# identity derivation remains owned here; CAPI rollout/failure mechanics remain
+# provider-specific implementation in ok-cluster.
+g2_replacement_candidates:
+  status: test-only
+  deployable: false
+  identity_inputs:
+    - base_identity
+    - profile_revision
+  baseline:
+    profile_revision: 1
+    identity: sha256:afd862491620adbaeb3c25aa82ae89a3bd748ae5976cf66fbf9613a732ba35bb
+  healthy:
+    profile_revision: 2
+    semantic_delta: report-declared-os-identity-on-node
+    identity: sha256:6030632e0a7ce2972566b0b49d4e6bdad1780cd5b714c5635df9c51cd6f8866e
+  deliberately_unhealthy:
+    profile_revision: 3
+    semantic_delta: test-only-unhealthy-replacement
+    identity: sha256:fd0981887afe2af5b3b7acfeac39de71a2029d57811982c4d52fd2a7bf8630ff
+
 runtime_gates:
   G1_kubernetes_node_ready: NOT_TESTED
   G2_day2_node_replacement: NOT_TESTED
