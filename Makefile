@@ -158,4 +158,60 @@ help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
 		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
 
+# ── OK-97 contract-validation spike (isolated from Talos targets) ───────────
+
+.PHONY: ok97-static
+ok97-static: ## Run offline OK-97 contract/profile separation checks
+	@OK97_RESULT=docs/spikes/OK-97/.evidence/static.json \
+		python3 scripts/spikes/OK-97/validate.py
+	@if command -v sha256sum >/dev/null 2>&1; then \
+		sha256sum -c docs/spikes/OK-97/talos-baseline.sha256; \
+	elif command -v shasum >/dev/null 2>&1; then \
+		shasum -a 256 -c docs/spikes/OK-97/talos-baseline.sha256; \
+	else \
+		echo "ERROR: shasum or sha256sum is required" >&2; \
+		exit 2; \
+	fi
+
+.PHONY: ok97-tools
+ok97-tools: ## Install checksum-verified Butane v0.28.0 for OK-97
+	@scripts/spikes/OK-97/install-butane.sh
+
+.PHONY: ok97-render
+ok97-render: ok97-tools ## Strictly render the OK-97 Butane fixture twice
+	@scripts/spikes/OK-97/render.sh
+
+.PHONY: ok97-evidence
+ok97-evidence: ok97-static ok97-render ## Bootstrap tools and run OK-97 evidence
+	@echo "Evidence: docs/spikes/OK-97/.evidence/"
+
+.PHONY: ok97-runtime-tools
+ok97-runtime-tools: ## Download and verify the pinned Flatcar QEMU image
+	@scripts/spikes/OK-97/install-flatcar-qemu.sh
+
+.PHONY: ok97-runtime-qemu
+ok97-runtime-qemu: ok97-tools ok97-runtime-tools ## Boot Flatcar locally without SSH
+	@scripts/spikes/OK-97/run-qemu.sh
+
+.PHONY: ok97-render-kubevirt
+ok97-render-kubevirt: ok97-tools ## Render a no-SSH KubeVirt VM for an existing PVC
+	@PVC_NAME="$(PVC_NAME)" NAMESPACE="$(NAMESPACE)" \
+		python3 scripts/spikes/OK-97/render-kubevirt.py
+
+.PHONY: ok97-kubevirt-tools
+ok97-kubevirt-tools: ## Download and verify the pinned Flatcar KubeVirt image
+	@scripts/spikes/OK-97/install-flatcar-kubevirt.sh
+
+.PHONY: ok97-update-tools
+ok97-update-tools: ## Download pinned Flatcar source image and offline update payload
+	@scripts/spikes/OK-97/install-flatcar-update.sh
+
+.PHONY: ok97-runtime-update
+ok97-runtime-update: ok97-tools ok97-update-tools ## Exercise atomic update and rollback
+	@scripts/spikes/OK-97/run-update-rollback.sh
+
+.PHONY: ok97-runtime-update-kubevirt
+ok97-runtime-update-kubevirt: ok97-tools ok97-update-tools ## Exercise update/rollback on KubeVirt
+	@scripts/spikes/OK-97/run-kubevirt-update.sh
+
 .DEFAULT_GOAL := help

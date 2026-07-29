@@ -1,0 +1,220 @@
+variant: flatcar
+version: 1.0.0
+kernel_arguments:
+  should_exist:
+    - console=ttyS0
+storage:
+  files:
+    - path: /etc/flatcar/update.conf
+      overwrite: true
+      mode: 0644
+      contents:
+        inline: |
+          SERVER=disabled
+          REBOOT_STRATEGY=off
+    - path: /opt/ok97/bin/update-health-gate
+      overwrite: true
+      mode: 0755
+      contents:
+        inline: |
+          #!/bin/bash
+          set -euo pipefail
+          mode_file=/var/lib/ok97/update-mode
+          if [[ ! -f "${mode_file}" ]]; then
+            exit 0
+          fi
+          mode=$(<"${mode_file}")
+          version=$(. /usr/share/flatcar/os-release; printf '%s' "${VERSION_ID}")
+          if [[ "${mode}" == FAILURE && "${version}" == 4593.2.4 ]]; then
+            echo "OK97: deliberately withholding update success on 4593.2.4" >&2
+            exit 1
+          fi
+    - path: /opt/ok97/bin/update-stage
+      overwrite: true
+      mode: 0755
+      contents:
+        inline: |
+          #!/bin/bash
+          set -euo pipefail
+          source_version=4593.2.3
+          target_version=4593.2.4
+          state_dir=/var/lib/ok97
+          payload=/mnt/payload/flatcar_production_update.gz
+
+          version=$(. /usr/share/flatcar/os-release; printf '%s' "${VERSION_ID}")
+          if [[ "${version}" != "${source_version}" ]]; then
+            exit 0
+          fi
+          if [[ -e "${state_dir}/update-staged" ]]; then
+            exit 0
+          fi
+
+          install -d -m 0755 "${state_dir}"
+          mode=HEALTHY
+          if [[ -f /mnt/payload/FAILURE || -f /etc/ok97/force-failure ]]; then
+            mode=FAILURE
+          fi
+          printf '%s\n' "${mode}" > "${state_dir}/update-mode"
+
+          echo OK97_UPDATE_SOURCE_BEGIN
+          echo "mode=${mode}"
+          echo "source_version=${version}"
+          echo "source_active=$(rootdev -s /usr)"
+          echo "source_usr_a=$(cgpt show -i 3 -A /dev/vda)"
+          echo "source_usr_b=$(cgpt show -i 4 -A /dev/vda)"
+
+          flatcar-update \
+            --to-version "${target_version}" \
+            --to-payload "${payload}" \
+            --extension /mnt/payload/oem-qemu.gz \
+            --disable-afterwards
+
+          echo OK97_UPDATE_STAGED
+          update_engine_client -status
+          echo "staged_active=$(rootdev -s /usr)"
+          echo "staged_usr_a=$(cgpt show -i 3 -A /dev/vda)"
+          echo "staged_usr_b=$(cgpt show -i 4 -A /dev/vda)"
+          touch "${state_dir}/update-staged"
+          sync
+          systemctl --no-block reboot
+    - path: /opt/ok97/bin/update-observe
+      overwrite: true
+      mode: 0755
+      contents:
+        inline: |
+          #!/bin/bash
+          set -euo pipefail
+          source_version=4593.2.3
+          target_version=4593.2.4
+          state_dir=/var/lib/ok97
+
+          [[ -e "${state_dir}/update-staged" ]] || exit 0
+          mode=$(<"${state_dir}/update-mode")
+          version=$(. /usr/share/flatcar/os-release; printf '%s' "${VERSION_ID}")
+          active=$(rootdev -s /usr)
+
+          if [[ "${version}" == "${target_version}" ]]; then
+            if [[ "${mode}" == FAILURE ]]; then
+              echo OK97_UPDATE_FAILURE_TARGET
+              echo "failure_target_version=${version}"
+              echo "failure_target_active=${active}"
+              echo "failure_target_usr_a=$(cgpt show -i 3 -A /dev/vda)"
+              echo "failure_target_usr_b=$(cgpt show -i 4 -A /dev/vda) successful=$(cgpt show -i 4 -S /dev/vda)"
+              if [[ "$(cgpt show -i 4 -S /dev/vda)" == 1 ]]; then
+                echo "ERROR: failed target was marked successful" >&2
+                exit 1
+              fi
+              touch "${state_dir}/failure-observed"
+              sync
+              systemctl --no-block reboot
+              exit 0
+            fi
+
+            echo OK97_UPDATE_HEALTHY_TARGET_PENDING
+            echo "pending_target_version=${version}"
+            echo "pending_target_active=${active}"
+            for _ in $(seq 1 180); do
+              if [[ "$(cgpt show -i 4 -S /dev/vda)" == 1 ]]; then
+                echo OK97_UPDATE_HEALTHY_TARGET
+                echo "target_version=${version}"
+                echo "target_active=${active}"
+                echo "target_usr_a=$(cgpt show -i 3 -A /dev/vda)"
+                echo "target_usr_b=$(cgpt show -i 4 -A /dev/vda) successful=$(cgpt show -i 4 -S /dev/vda)"
+                echo OK97_UPDATE_HEALTHY_PASS
+                systemctl --no-block poweroff
+                exit 0
+              fi
+              if (( _ % 10 == 0 )); then
+                echo "OK97_UPDATE_HEALTH_WAIT attempt=${_} usr_b=$(cgpt show -i 4 -A /dev/vda) successful=$(cgpt show -i 4 -S /dev/vda)"
+              fi
+              sleep 1
+            done
+            echo "ERROR: target slot was not marked successful" >&2
+            exit 1
+          fi
+
+          if [[ "${mode}" == FAILURE &&
+                "${version}" == "${source_version}" &&
+                -e "${state_dir}/failure-observed" ]]; then
+            echo OK97_UPDATE_ROLLBACK_SOURCE
+            echo "rollback_version=${version}"
+            echo "rollback_active=${active}"
+            echo "rollback_usr_a=$(cgpt show -i 3 -A /dev/vda)"
+            echo "rollback_usr_b=$(cgpt show -i 4 -A /dev/vda)"
+            echo OK97_UPDATE_ROLLBACK_PASS
+            systemctl --no-block poweroff
+          fi
+systemd:
+  units:
+    - name: update-engine.service
+      dropins:
+        - name: 20-ok97-health-gate.conf
+          contents: |
+            [Service]
+            ExecStartPre=/opt/ok97/bin/update-health-gate
+    - name: locksmithd.service
+      mask: true
+    - name: sshd.service
+      mask: true
+    - name: sshd.socket
+      mask: true
+    - name: sshd-unix-local.socket
+      mask: true
+    - name: sshd-vsock.socket
+      mask: true
+    - name: sshd-keygen.service
+      mask: true
+    - name: getty@tty1.service
+      mask: true
+    - name: serial-getty@ttyS0.service
+      mask: true
+    - name: systemd-networkd-wait-online.service
+      mask: true
+    - name: mnt-payload.mount
+      enabled: true
+      contents: |
+        [Unit]
+        Description=OK-97 read-only offline update payload
+        Before=ok97-update-stage.service
+
+        [Mount]
+        What=/dev/disk/by-id/virtio-ok97payload-part1
+        Where=/mnt/payload
+        Type=vfat
+        Options=ro
+
+        [Install]
+        WantedBy=multi-user.target
+    - name: ok97-update-stage.service
+      enabled: true
+      contents: |
+        [Unit]
+        Description=OK-97 stage verified offline Flatcar update
+        Requires=mnt-payload.mount
+        After=mnt-payload.mount update-engine.service
+
+        [Service]
+        Type=oneshot
+        StandardOutput=tty
+        StandardError=tty
+        TTYPath=/dev/ttyS0
+        ExecStart=/opt/ok97/bin/update-stage
+
+        [Install]
+        WantedBy=multi-user.target
+    - name: ok97-update-observe.service
+      enabled: true
+      contents: |
+        [Unit]
+        Description=OK-97 observe healthy update or automatic rollback
+        After=multi-user.target update-engine.service
+
+        [Service]
+        Type=oneshot
+        StandardOutput=tty
+        StandardError=tty
+        TTYPath=/dev/ttyS0
+        ExecStart=/opt/ok97/bin/update-observe
+
+        [Install]
+        WantedBy=multi-user.target

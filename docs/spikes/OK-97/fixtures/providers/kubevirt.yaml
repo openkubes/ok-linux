@@ -1,0 +1,9 @@
+provider: kubevirt
+architecture: amd64
+image:
+  format: qcow2
+  artifact: flatcar_production_kubevirt_image.qcow2
+  distribution: platform-owned-pvc
+ignition_transport: cloud-init-user-data
+profile_status: spike-only
+upstream_support: not-officially-tested
