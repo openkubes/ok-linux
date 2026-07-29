@@ -9,6 +9,11 @@ complete
 
 **Prepared:** 2026-07-29
 
+**Current execution state:** the digest-pinned amd64 golden image was published
+create-only to `ok-images/flatcar-stable-4593-2-4-amd64-kubevirt` on 2026-07-29.
+This satisfies only the artifact-availability prerequisite; G1–G4 remain
+`NOT_TESTED` and G5 remains `NOT_DECIDED`.
+
 ## Decision boundary
 
 OK-97 proved that Flatcar can fit the unchanged OS Capability Contract from

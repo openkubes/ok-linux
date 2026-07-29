@@ -18,6 +18,7 @@ ADOPTION = ROOT / "docs" / "adoption" / "OK-125"
 CANDIDATE_PATH = ADOPTION / "flatcar-kubevirt-candidate.yaml"
 ARTIFACT_MANIFEST_PATH = ADOPTION / "artifact-manifest.yaml"
 PUBLICATION_BOUNDARY_PATH = ADOPTION / "publication-boundary.yaml"
+PUBLICATION_RECORD_PATH = ADOPTION / "kubevirt-publication-record.md"
 PUBLISHER_PATH = ROOT / "scripts" / "adoption" / "OK-125" / "publish_kubevirt.py"
 PLAN_PATH = ADOPTION / "evidence-plan.md"
 TALOS_BASELINE_PATH = ROOT / "docs" / "spikes" / "OK-97" / "talos-baseline.sha256"
@@ -154,6 +155,7 @@ def main() -> int:
     publication_boundary = load_yaml(PUBLICATION_BOUNDARY_PATH)
     plan = PLAN_PATH.read_text(encoding="utf-8")
     candidate_text = CANDIDATE_PATH.read_text(encoding="utf-8")
+    publication_record = PUBLICATION_RECORD_PATH.read_text(encoding="utf-8")
     publisher_text = PUBLISHER_PATH.read_text(encoding="utf-8")
 
     check(
@@ -193,22 +195,30 @@ def main() -> int:
     distribution = boot["runtime_distribution"]
     check(
         distribution["type"] == "platform-owned-pvc"
-        and distribution["published"] is False
+        and distribution["published"] is True
         and distribution["namespace"]
         and distribution["claim"],
-        "golden image is platform-scoped and still unpublished",
+        "golden image is published only to platform-scoped storage",
     )
     kubernetes_payload = candidate["artifacts"]["kubernetes_payload"]
     check(
         kubernetes_payload["delivery"] == "platform-owned-golden-image"
-        and kubernetes_payload["published"] is False
+        and kubernetes_payload["published"] is True
         and kubernetes_payload["digest"] == EXPECTED_KUBERNETES_BUNDLE_DIGEST
         and kubernetes_payload["golden_image_digest"]
         == EXPECTED_BOOT_DIGEST
         and kubernetes_payload["composition_digest"]
         == EXPECTED_GOLDEN_COMPOSITION_DIGEST
         and kubernetes_payload["verification"] == "cosign-keyless-binaries",
-        "verified Kubernetes payload is bound to the unpublished golden image",
+        "verified Kubernetes payload is bound to the published golden image",
+    )
+    check(
+        distribution["publication_record"]
+        == str(PUBLICATION_RECORD_PATH.relative_to(ROOT))
+        and kubernetes_payload["publication_record"]
+        == str(PUBLICATION_RECORD_PATH.relative_to(ROOT))
+        and PUBLICATION_RECORD_PATH.is_file(),
+        "candidate publication state has a committed acceptance record",
     )
 
     flatcar_manifest = artifact_manifest["flatcar"]
@@ -281,7 +291,7 @@ def main() -> int:
         "all architecture-specific artifact digests are fail-closed pins",
     )
     check(
-        publication_boundary["metadata"]["status"] == "blocked"
+        publication_boundary["metadata"]["status"] == "published"
         and {
             key: publication_boundary["target"][key]
             for key in (
@@ -349,6 +359,35 @@ def main() -> int:
             "virtctl_version": "v1.8.1",
         },
         "publication storage, CDI, and target versions are exact pins",
+    )
+    check(
+        publication_boundary["observed_publication"]
+        == {
+            "source_commit": (
+                "ffcd8af60e7fe7370265522534cee68bfab7d009"
+            ),
+            "completed_at": "2026-07-29T13:15:16Z",
+            "namespace_uid": "e16c2481-ad2e-494e-9106-8eddbaabfc5d",
+            "persistent_volume_claim_uid": (
+                "8e2a4094-3ef1-437f-b4e1-b9b2fb511119"
+            ),
+            "persistent_volume_claim_phase": "Bound",
+            "cdi_upload_phase": "Succeeded",
+            "overwrite_attempted": False,
+            "delete_attempted": False,
+        }
+        and all(
+            term in publication_record
+            for term in (
+                EXPECTED_BOOT_DIGEST,
+                EXPECTED_GOLDEN_COMPOSITION_DIGEST,
+                "G1 Kubernetes bootstrap to Node Ready: `NOT_TESTED`",
+                "G3 provider-scoped bootstrap Secret injection: `NOT_TESTED`",
+                "G5 Flatcar-on-KubeVirt support decision: `NOT_DECIDED`",
+                "No secret value",
+            )
+        ),
+        "published PVC identity is recorded without promoting runtime gates",
     )
     check(
         'os.environ.get("OK125_APPLY") != "yes"' in publisher_text

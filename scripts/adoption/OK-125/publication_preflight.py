@@ -230,7 +230,10 @@ def main() -> int:
         }
     )
     if not golden_image_ready:
-        blockers.append(boundary["source"]["blocker"])
+        blockers.append(
+            "candidate is already published or no longer satisfies the "
+            "one-time publication precondition"
+        )
 
     mutation_implemented = (
         boundary["guards"]["cluster_mutation_implemented"] is True

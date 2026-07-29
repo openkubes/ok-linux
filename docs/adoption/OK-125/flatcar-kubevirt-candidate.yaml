@@ -31,7 +31,8 @@ artifacts:
       type: platform-owned-pvc
       namespace: ok-images
       claim: flatcar-stable-4593-2-4-amd64-kubevirt
-      published: false
+      published: true
+      publication_record: docs/adoption/OK-125/kubevirt-publication-record.md
   kubernetes_payload:
     version: v1.34.1
     digest: sha256:46143b0f7abce264e61ea68e890efa18136a5d29bd98d5a52b97c24851025b31
@@ -39,7 +40,8 @@ artifacts:
     delivery: platform-owned-golden-image
     golden_image_digest: sha256:49b72cf26d27d4747d6252c64582f17fdbd7d629993beebbcf997794333a978a
     composition_digest: sha256:7138a08b5180807cffbde6b765753bbf8398842bdcb837d2918e5eb2dd9cb513
-    published: false
+    published: true
+    publication_record: docs/adoption/OK-125/kubevirt-publication-record.md
 
 bootstrap:
   format: ignition

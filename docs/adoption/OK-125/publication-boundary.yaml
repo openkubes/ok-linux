@@ -3,7 +3,8 @@ kind: KubeVirtImagePublicationBoundary
 metadata:
   name: flatcar-kubevirt-4593-2-4-amd64
   ticket: OK-125
-  status: blocked
+  status: published
+  publication_record: docs/adoption/OK-125/kubevirt-publication-record.md
 
 source:
   architecture: amd64
@@ -21,7 +22,7 @@ source:
     - verified Kubernetes kubeadm binary
     - verified Kubernetes kubelet binary
     - verified Kubernetes kubectl binary
-  blocker: clean golden-image build and offline KubeVirt boot evidence must match the current source commit
+  precondition: clean golden-image build and offline KubeVirt boot evidence must match the publication source commit
 
 target:
   provider: kubevirt
@@ -47,6 +48,16 @@ tooling:
   kubernetes_server_version: v1.35.5+rke2r1
   cdi_version: v1.65.0
   virtctl_version: v1.8.1
+
+observed_publication:
+  source_commit: ffcd8af60e7fe7370265522534cee68bfab7d009
+  completed_at: "2026-07-29T13:15:16Z"
+  namespace_uid: e16c2481-ad2e-494e-9106-8eddbaabfc5d
+  persistent_volume_claim_uid: 8e2a4094-3ef1-437f-b4e1-b9b2fb511119
+  persistent_volume_claim_phase: Bound
+  cdi_upload_phase: Succeeded
+  overwrite_attempted: false
+  delete_attempted: false
 
 guards:
   explicit_kubeconfig_required: true
