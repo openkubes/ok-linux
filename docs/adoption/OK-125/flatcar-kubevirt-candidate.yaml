@@ -1,0 +1,76 @@
+apiVersion: ok-linux.openkubes.io/v1alpha1
+kind: OSImplementationProfileCandidate
+metadata:
+  name: flatcar-kubevirt-adoption
+  status: adoption-gated
+  deployable: false
+
+# The shared guarantees remain defined exclusively by ADR-Platform-016.
+# Everything below this reference is implementation/profile evidence.
+contract_ref: ADR-Platform-016
+
+implementation:
+  distribution: flatcar
+  channel: stable
+  version: 4593.2.4
+  architecture: amd64
+  provider: kubevirt
+
+artifacts:
+  boot_image:
+    file: flatcar_production_kubevirt_image.qcow2
+    digest: sha256:6ed6c46d843c8d2a56b2213edf6888e8a65984a92bd06f15e2cec0880a834704
+    signature_evidence: docs/spikes/OK-97/kubevirt-runtime-acceptance-record.md
+    runtime_distribution:
+      type: platform-owned-pvc
+      namespace: ok-images
+      claim: flatcar-stable-4593-2-4-amd64-kubevirt
+      published: false
+  kubernetes_payload:
+    version: v1.34.1
+    delivery: platform-owned-golden-image
+    published: false
+
+bootstrap:
+  format: ignition
+  dynamic_data_authority: cabpk-runtime-secret
+  provider_transport: capk-config-drive-secret-reference
+  virtual_machine_bootstrap_check: none
+  authorized_keys_allowed: false
+  inline_secret_values_allowed: false
+
+lifecycle:
+  provisioning_authority: butane-ignition
+  day2_os_change: node-replacement-from-versioned-input
+  imperative_guest_mutation_allowed: false
+  ssh_lifecycle_authority: false
+
+upstream_basis:
+  capk_version: v0.11.2
+  flatcar_template: cluster-template-lb-flatcar.yaml
+  flatcar_template_digest: sha256:cc11e9caa0e9ba6284f7f1b47b612d8c52a5bb9a14e66a642a1bfa4719ebae13
+  deviations:
+    - no SSH bootstrap check or authorized key
+    - platform-owned PVC instead of a public container image
+    - adoption remains blocked until all OK-125 gates have an accepted result
+
+identity:
+  algorithm: sha256
+  digest: sha256:eac718c52eb592d49c584434bfda5fedf840dd8fe1719746fa62611b2b3393fd
+  inputs:
+    - contract_ref
+    - distribution
+    - channel
+    - version
+    - architecture
+    - provider
+    - boot_image_digest
+    - bootstrap_format
+    - kubernetes_version
+
+runtime_gates:
+  G1_kubernetes_node_ready: NOT_TESTED
+  G2_day2_node_replacement: NOT_TESTED
+  G3_provider_scoped_bootstrap_secret: NOT_TESTED
+  G4_arm64_boot_update_rollback: NOT_TESTED
+  G5_flatcar_kubevirt_support_decision: NOT_DECIDED

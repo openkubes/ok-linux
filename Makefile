@@ -214,4 +214,11 @@ ok97-runtime-update: ok97-tools ok97-update-tools ## Exercise atomic update and 
 ok97-runtime-update-kubevirt: ok97-tools ok97-update-tools ## Exercise update/rollback on KubeVirt
 	@scripts/spikes/OK-97/run-kubevirt-update.sh
 
+# ── OK-125 Flatcar adoption gates (candidate remains non-deployable) ────────
+
+.PHONY: ok125-static
+ok125-static: ## Validate the gated OK-125 Flatcar candidate offline
+	@OK125_RESULT=docs/adoption/OK-125/.evidence/static.json \
+		python3 scripts/adoption/OK-125/validate.py
+
 .DEFAULT_GOAL := help
