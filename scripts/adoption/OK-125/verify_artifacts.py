@@ -116,6 +116,7 @@ def git_state() -> tuple[str, bool]:
 
 def update_verifier():
     path = ROOT / "scripts" / "adoption" / "OK-125" / "verify_update_payload.py"
+    sys.dont_write_bytecode = True
     spec = importlib.util.spec_from_file_location("ok125_update_payload", path)
     if spec is None or spec.loader is None:
         raise ValueError("cannot load update payload verifier")
