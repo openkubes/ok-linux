@@ -68,6 +68,26 @@ kubernetes:
         kubelet: 6a66bc08d6c637fcea50c19063cf49e708fde1630a7f1d4ceca069a45a87e6f1
         kubectl: 420e6110e3ba7ee5a3927b5af868d18df17aae36b720529ffa4e9e945aa95450
 
+golden_images:
+  amd64:
+    provider: kubevirt
+    file: flatcar-4593.2.4-kubernetes-v1.34.1-amd64.qcow2
+    sha256: 49b72cf26d27d4747d6252c64582f17fdbd7d629993beebbcf997794333a978a
+    composition_digest: sha256:7138a08b5180807cffbde6b765753bbf8398842bdcb837d2918e5eb2dd9cb513
+    install_root: /opt/bin
+    base_boot_image_digest: sha256:6ed6c46d843c8d2a56b2213edf6888e8a65984a92bd06f15e2cec0880a834704
+    kubernetes_bundle_digest: sha256:46143b0f7abce264e61ea68e890efa18136a5d29bd98d5a52b97c24851025b31
+    reproducibility:
+      complete_builds: 2
+      byte_identical: true
+      signed_usr_partitions_modified: false
+      writable_root_payload: /opt/bin
+    offline_boot:
+      provider_transport: cloudInitConfigDrive
+      config_drive_layout: openstack/latest
+      external_network_allowed: false
+      ssh_lifecycle_authority: false
+
 tooling:
   cosign:
     version: v3.0.6

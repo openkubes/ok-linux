@@ -18,11 +18,18 @@ ADOPTION = ROOT / "docs" / "adoption" / "OK-125"
 CANDIDATE_PATH = ADOPTION / "flatcar-kubevirt-candidate.yaml"
 ARTIFACT_MANIFEST_PATH = ADOPTION / "artifact-manifest.yaml"
 PUBLICATION_BOUNDARY_PATH = ADOPTION / "publication-boundary.yaml"
+PUBLISHER_PATH = ROOT / "scripts" / "adoption" / "OK-125" / "publish_kubevirt.py"
 PLAN_PATH = ADOPTION / "evidence-plan.md"
 TALOS_BASELINE_PATH = ROOT / "docs" / "spikes" / "OK-97" / "talos-baseline.sha256"
 RESULTS: list[dict[str, str]] = []
 EXPECTED_BOOT_DIGEST = (
+    "sha256:49b72cf26d27d4747d6252c64582f17fdbd7d629993beebbcf997794333a978a"
+)
+EXPECTED_BASE_BOOT_DIGEST = (
     "sha256:6ed6c46d843c8d2a56b2213edf6888e8a65984a92bd06f15e2cec0880a834704"
+)
+EXPECTED_GOLDEN_COMPOSITION_DIGEST = (
+    "sha256:7138a08b5180807cffbde6b765753bbf8398842bdcb837d2918e5eb2dd9cb513"
 )
 EXPECTED_CAPK_TEMPLATE_DIGEST = (
     "sha256:cc11e9caa0e9ba6284f7f1b47b612d8c52a5bb9a14e66a642a1bfa4719ebae13"
@@ -147,6 +154,7 @@ def main() -> int:
     publication_boundary = load_yaml(PUBLICATION_BOUNDARY_PATH)
     plan = PLAN_PATH.read_text(encoding="utf-8")
     candidate_text = CANDIDATE_PATH.read_text(encoding="utf-8")
+    publisher_text = PUBLISHER_PATH.read_text(encoding="utf-8")
 
     check(
         candidate["contract_ref"] == "ADR-Platform-016",
@@ -170,11 +178,17 @@ def main() -> int:
     )
 
     boot = candidate["artifacts"]["boot_image"]
+    base_boot = boot["base_boot_image"]
     check(
-        boot["file"] == "flatcar_production_kubevirt_image.qcow2"
+        boot["file"]
+        == "flatcar-4593.2.4-kubernetes-v1.34.1-amd64.qcow2"
         and boot["digest"] == EXPECTED_BOOT_DIGEST
-        and (ROOT / boot["signature_evidence"]).is_file(),
-        "KubeVirt boot artifact has a pinned verified digest",
+        and boot["composition_digest"]
+        == EXPECTED_GOLDEN_COMPOSITION_DIGEST
+        and base_boot["file"] == "flatcar_production_kubevirt_image.qcow2"
+        and base_boot["digest"] == EXPECTED_BASE_BOOT_DIGEST
+        and (ROOT / base_boot["signature_evidence"]).is_file(),
+        "KubeVirt golden image and signed base are independently pinned",
     )
     distribution = boot["runtime_distribution"]
     check(
@@ -189,12 +203,17 @@ def main() -> int:
         kubernetes_payload["delivery"] == "platform-owned-golden-image"
         and kubernetes_payload["published"] is False
         and kubernetes_payload["digest"] == EXPECTED_KUBERNETES_BUNDLE_DIGEST
+        and kubernetes_payload["golden_image_digest"]
+        == EXPECTED_BOOT_DIGEST
+        and kubernetes_payload["composition_digest"]
+        == EXPECTED_GOLDEN_COMPOSITION_DIGEST
         and kubernetes_payload["verification"] == "cosign-keyless-binaries",
-        "Kubernetes payload remains an explicit publication blocker",
+        "verified Kubernetes payload is bound to the unpublished golden image",
     )
 
     flatcar_manifest = artifact_manifest["flatcar"]
     kubernetes_manifest = artifact_manifest["kubernetes"]
+    golden_manifest = artifact_manifest["golden_images"]["amd64"]
     check(
         artifact_manifest["metadata"]["status"] == "adoption-input"
         and flatcar_manifest["version"] == "4593.2.4"
@@ -217,6 +236,33 @@ def main() -> int:
         == EXPECTED_KUBERNETES_BUNDLE_DIGEST,
         "unsigned Kubernetes sysext is rejected and signed payload identity is pinned",
     )
+    check(
+        golden_manifest
+        == {
+            "provider": "kubevirt",
+            "file": (
+                "flatcar-4593.2.4-kubernetes-v1.34.1-amd64.qcow2"
+            ),
+            "sha256": EXPECTED_BOOT_DIGEST.removeprefix("sha256:"),
+            "composition_digest": EXPECTED_GOLDEN_COMPOSITION_DIGEST,
+            "install_root": "/opt/bin",
+            "base_boot_image_digest": EXPECTED_BASE_BOOT_DIGEST,
+            "kubernetes_bundle_digest": EXPECTED_KUBERNETES_BUNDLE_DIGEST,
+            "reproducibility": {
+                "complete_builds": 2,
+                "byte_identical": True,
+                "signed_usr_partitions_modified": False,
+                "writable_root_payload": "/opt/bin",
+            },
+            "offline_boot": {
+                "provider_transport": "cloudInitConfigDrive",
+                "config_drive_layout": "openstack/latest",
+                "external_network_allowed": False,
+                "ssh_lifecycle_authority": False,
+            },
+        },
+        "golden image composition and offline boot claims are exact pins",
+    )
     observed_flatcar_digests = {
         arch: {
             artifact: config["sha256"]
@@ -236,7 +282,19 @@ def main() -> int:
     )
     check(
         publication_boundary["metadata"]["status"] == "blocked"
-        and publication_boundary["target"]
+        and {
+            key: publication_boundary["target"][key]
+            for key in (
+                "provider",
+                "namespace",
+                "persistent_volume_claim",
+                "ownership_label",
+                "storage_class",
+                "capacity",
+                "volume_mode",
+                "access_mode",
+            )
+        }
         == {
             "provider": "kubevirt",
             "namespace": "ok-images",
@@ -244,12 +302,64 @@ def main() -> int:
                 "flatcar-stable-4593-2-4-amd64-kubevirt"
             ),
             "ownership_label": "ok-linux.openkubes.io/ticket=OK-125",
+            "storage_class": "ok-storage-block",
+            "capacity": "15Gi",
+            "volume_mode": "Filesystem",
+            "access_mode": "ReadWriteOnce",
         }
         and publication_boundary["guards"]["cluster_mutation_implemented"]
-        is False
+        is True
+        and publication_boundary["guards"]["namespace_must_be_absent"] is True
+        and publication_boundary["guards"][
+            "persistent_volume_claim_must_be_absent"
+        ]
+        is True
         and publication_boundary["guards"]["overwrite_allowed"] is False
         and publication_boundary["guards"]["delete_allowed"] is False,
         "KubeVirt publication remains create-only and fail-closed",
+    )
+    check(
+        publication_boundary["source"]["golden_image_sha256"]
+        == EXPECTED_BOOT_DIGEST.removeprefix("sha256:")
+        and publication_boundary["source"]["composition_digest"]
+        == EXPECTED_GOLDEN_COMPOSITION_DIGEST
+        and publication_boundary["source"]["required_golden_image_evidence"]
+        == "golden-image-amd64.json"
+        and publication_boundary["source"]["required_offline_boot_evidence"]
+        == "golden-qemu/result.json",
+        "publication boundary requires the pinned build and boot evidence",
+    )
+    check(
+        publication_boundary["storage_contract"]
+        == {
+            "provisioner": "driver.longhorn.io",
+            "reclaim_policy": "Retain",
+            "volume_binding_mode": "Immediate",
+        }
+        and publication_boundary["upload_proxy"]
+        == {
+            "namespace": "cdi",
+            "service": "cdi-uploadproxy",
+            "port": 443,
+        }
+        and publication_boundary["tooling"]
+        == {
+            "kubernetes_server_version": "v1.35.5+rke2r1",
+            "cdi_version": "v1.65.0",
+            "virtctl_version": "v1.8.1",
+        },
+        "publication storage, CDI, and target versions are exact pins",
+    )
+    check(
+        'os.environ.get("OK125_APPLY") != "yes"' in publisher_text
+        and '["create", "-f", "-", "-o", "json"]' in publisher_text
+        and '"--no-create"' in publisher_text
+        and '["apply"' not in publisher_text
+        and '["patch"' not in publisher_text
+        and '["delete"' not in publisher_text
+        and '["replace"' not in publisher_text
+        and "shell=True" not in publisher_text,
+        "publisher is explicit-confirmation create-only automation",
     )
 
     bootstrap = candidate["bootstrap"]
@@ -304,6 +414,8 @@ def main() -> int:
 
     expected_plan_terms = (
         "make ok125-static",
+        "make ok125-golden-image",
+        "make ok125-golden-qemu",
         "make ok125-render",
         "KubeadmBootstrapFormatIgnition",
         "virtualMachineBootstrapCheck.checkStrategy: none",

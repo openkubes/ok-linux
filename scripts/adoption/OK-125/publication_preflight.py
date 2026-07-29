@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import subprocess
@@ -17,7 +18,9 @@ ROOT = Path(__file__).resolve().parents[3]
 ADOPTION = ROOT / "docs" / "adoption" / "OK-125"
 BOUNDARY_PATH = ADOPTION / "publication-boundary.yaml"
 CANDIDATE_PATH = ADOPTION / "flatcar-kubevirt-candidate.yaml"
-EVIDENCE_PATH = ADOPTION / ".evidence" / "artifacts-amd64.json"
+ARTIFACT_EVIDENCE_PATH = ADOPTION / ".evidence" / "artifacts-amd64.json"
+GOLDEN_EVIDENCE_PATH = ADOPTION / ".evidence" / "golden-image-amd64.json"
+BOOT_EVIDENCE_PATH = ADOPTION / ".evidence" / "golden-qemu" / "result.json"
 RESULT_PATH = ADOPTION / ".evidence" / "publication-preflight.json"
 
 
@@ -28,6 +31,21 @@ def now() -> str:
 def load_yaml(path: Path) -> dict:
     with path.open(encoding="utf-8") as stream:
         return yaml.safe_load(stream)
+
+
+def load_json(path: Path) -> dict:
+    if not path.is_file():
+        return {}
+    with path.open(encoding="utf-8") as stream:
+        return json.load(stream)
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        while chunk := stream.read(1024 * 1024):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def valid_kubeconfig(path: Path | None) -> bool:
@@ -87,6 +105,10 @@ def main() -> int:
         blockers.append("OK125_KUBECONFIG must name an explicit valid kubeconfig")
 
     target = candidate["artifacts"]["boot_image"]["runtime_distribution"]
+    boot = candidate["artifacts"]["boot_image"]
+    expected_image_digest = (
+        f"sha256:{boundary['source']['golden_image_sha256']}"
+    )
     declared_target_matches = (
         target["type"] == "platform-owned-pvc"
         and target["namespace"] == boundary["target"]["namespace"]
@@ -101,9 +123,7 @@ def main() -> int:
     if not declared_target_matches:
         blockers.append("candidate publication target differs from the boundary")
 
-    artifact_evidence: dict = {}
-    if EVIDENCE_PATH.is_file():
-        artifact_evidence = json.loads(EVIDENCE_PATH.read_text(encoding="utf-8"))
+    artifact_evidence = load_json(ARTIFACT_EVIDENCE_PATH)
     evidence_ready = (
         artifact_evidence.get("status")
         == boundary["source"]["required_artifact_evidence_status"]
@@ -122,12 +142,86 @@ def main() -> int:
     if not evidence_ready:
         blockers.append("clean PASS artifact evidence for amd64 is missing")
 
+    golden_evidence = load_json(GOLDEN_EVIDENCE_PATH)
+    golden_evidence_ready = (
+        golden_evidence.get("status")
+        == boundary["source"]["required_golden_image_evidence_status"]
+        and golden_evidence.get("architecture")
+        == boundary["source"]["architecture"]
+        and golden_evidence.get("source_commit") == source_commit
+        and golden_evidence.get("worktree_clean") is True
+        and golden_evidence.get("image", {}).get("sha256")
+        == expected_image_digest
+        and golden_evidence.get("composition_digest")
+        == boundary["source"]["composition_digest"]
+        and source_clean
+    )
+    checks.append(
+        {
+            "check": "golden-image build evidence is PASS and source-clean",
+            "status": "PASS" if golden_evidence_ready else "FAIL",
+        }
+    )
+    if not golden_evidence_ready:
+        blockers.append(
+            "clean PASS golden-image evidence for the current commit is missing"
+        )
+
+    boot_evidence = load_json(BOOT_EVIDENCE_PATH)
+    offline_boot_ready = (
+        boot_evidence.get("status")
+        == boundary["source"]["required_offline_boot_evidence_status"]
+        and boot_evidence.get("source_commit") == source_commit
+        and boot_evidence.get("worktree_clean") is True
+        and boot_evidence.get("image_sha256") == expected_image_digest
+        and boot_evidence.get("config_drive_transport")
+        == "cloudInitConfigDrive/openstack/latest"
+        and boot_evidence.get("external_network_allowed") is False
+        and boot_evidence.get("ssh_lifecycle_authority_configured") is False
+        and source_clean
+    )
+    checks.append(
+        {
+            "check": "offline KubeVirt boot evidence is PASS and source-clean",
+            "status": "PASS" if offline_boot_ready else "FAIL",
+        }
+    )
+    if not offline_boot_ready:
+        blockers.append(
+            "clean PASS offline KubeVirt boot evidence for the current commit is missing"
+        )
+
+    local_image = (
+        ADOPTION
+        / ".tools"
+        / "golden-amd64"
+        / candidate["artifacts"]["boot_image"]["file"]
+    )
+    local_image_ready = (
+        local_image.is_file()
+        and f"sha256:{sha256(local_image)}" == expected_image_digest
+        and boot["digest"] == expected_image_digest
+        and boot["composition_digest"]
+        == boundary["source"]["composition_digest"]
+    )
+    checks.append(
+        {
+            "check": "local publication source matches the candidate digest",
+            "status": "PASS" if local_image_ready else "FAIL",
+        }
+    )
+    if not local_image_ready:
+        blockers.append("local golden image is missing or has a different digest")
+
     kubernetes_payload = candidate["artifacts"]["kubernetes_payload"]
     golden_image_ready = (
         kubernetes_payload["delivery"]
         == boundary["source"]["required_payload_delivery"]
         and kubernetes_payload["published"] is False
-        and "golden_image_digest" in kubernetes_payload
+        and kubernetes_payload["golden_image_digest"] == expected_image_digest
+        and kubernetes_payload["composition_digest"]
+        == boundary["source"]["composition_digest"]
+        and target["published"] is False
     )
     checks.append(
         {
@@ -166,6 +260,8 @@ def main() -> int:
         },
         "source_commit": source_commit,
         "worktree_clean": source_clean,
+        "image_sha256": expected_image_digest,
+        "composition_digest": boundary["source"]["composition_digest"],
         "checks": checks,
         "blockers": blockers,
         "mutation_attempted": False,
@@ -188,6 +284,7 @@ if __name__ == "__main__":
     try:
         raise SystemExit(main())
     except (
+        json.JSONDecodeError,
         KeyError,
         OSError,
         TypeError,

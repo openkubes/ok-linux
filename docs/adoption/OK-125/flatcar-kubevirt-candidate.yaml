@@ -18,9 +18,15 @@ implementation:
 
 artifacts:
   boot_image:
-    file: flatcar_production_kubevirt_image.qcow2
-    digest: sha256:6ed6c46d843c8d2a56b2213edf6888e8a65984a92bd06f15e2cec0880a834704
-    signature_evidence: docs/spikes/OK-97/kubevirt-runtime-acceptance-record.md
+    file: flatcar-4593.2.4-kubernetes-v1.34.1-amd64.qcow2
+    digest: sha256:49b72cf26d27d4747d6252c64582f17fdbd7d629993beebbcf997794333a978a
+    composition_digest: sha256:7138a08b5180807cffbde6b765753bbf8398842bdcb837d2918e5eb2dd9cb513
+    build_evidence: docs/adoption/OK-125/.evidence/golden-image-amd64.json
+    offline_boot_evidence: docs/adoption/OK-125/.evidence/golden-qemu/result.json
+    base_boot_image:
+      file: flatcar_production_kubevirt_image.qcow2
+      digest: sha256:6ed6c46d843c8d2a56b2213edf6888e8a65984a92bd06f15e2cec0880a834704
+      signature_evidence: docs/spikes/OK-97/kubevirt-runtime-acceptance-record.md
     runtime_distribution:
       type: platform-owned-pvc
       namespace: ok-images
@@ -31,6 +37,8 @@ artifacts:
     digest: sha256:46143b0f7abce264e61ea68e890efa18136a5d29bd98d5a52b97c24851025b31
     verification: cosign-keyless-binaries
     delivery: platform-owned-golden-image
+    golden_image_digest: sha256:49b72cf26d27d4747d6252c64582f17fdbd7d629993beebbcf997794333a978a
+    composition_digest: sha256:7138a08b5180807cffbde6b765753bbf8398842bdcb837d2918e5eb2dd9cb513
     published: false
 
 bootstrap:
@@ -58,7 +66,7 @@ upstream_basis:
 
 identity:
   algorithm: sha256
-  digest: sha256:97a2d4aeccf48e4caf98d5da19971386f17bb80e51575e6747d8caf037ef6339
+  digest: sha256:afd862491620adbaeb3c25aa82ae89a3bd748ae5976cf66fbf9613a732ba35bb
   inputs:
     - contract_ref
     - distribution

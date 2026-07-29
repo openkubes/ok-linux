@@ -92,7 +92,12 @@ target that does not exist yet is incomplete evidence, not a skipped pass.
 make ok125-static
 make ok125-artifacts ARCH=amd64
 make ok125-artifacts ARCH=arm64
-make ok125-publish-kubevirt OK125_KUBECONFIG=<explicit-path>
+make ok125-golden-image
+make ok125-golden-qemu
+make ok125-publication-preflight OK125_KUBECONFIG=<explicit-path>
+make ok125-publish-kubevirt \
+  OK125_KUBECONFIG=<explicit-path> \
+  OK125_APPLY=yes
 make ok125-evidence
 ```
 
@@ -102,15 +107,27 @@ make ok125-evidence
 - `ok125-artifacts` verifies signatures and digests before accepting an
   architecture-specific Flatcar image, update payload, OEM payload, Kubernetes
   sysext, or Kubernetes binary artifact.
+- `ok125-golden-image` composes the verified amd64 Flatcar KubeVirt image and
+  verified Kubernetes binaries under `/opt/bin` twice on the pinned Linux
+  builder. Both complete standalone qcow2 files must be byte-identical; the
+  signed A/B USR partitions are not modified.
+- `ok125-golden-qemu` boots that exact digest through a KubeVirt-compatible
+  `cloudInitConfigDrive` with external networking disabled and SSH masked by the
+  smoke fixture. It verifies the embedded file digests and executes the pinned
+  kubeadm, kubelet, and kubectl binaries. This is image evidence, not G1/G3.
 - `ok125-publish-kubevirt` publishes the verified amd64 image to explicitly
-  named platform-owned storage. Cluster creation must not require a public
-  Flatcar, GitHub, or Kubernetes endpoint.
+  named platform-owned storage after `ok125-publication-preflight` succeeds.
+  It creates the previously absent namespace and PVC exactly once, refuses an
+  existing target, and never applies, patches, overwrites, or deletes a
+  Kubernetes object. A partial failure is retained for manual inspection.
+  Cluster creation must not require a public Flatcar, GitHub, or Kubernetes
+  endpoint.
 
 The publication target is initially a fail-closed boundary: it exits
-`BLOCKED` without contacting Kubernetes until a digest-pinned golden image
-containing the verified Kubernetes binaries exists and a reviewed create-only
-uploader is enabled. Publishing the verified upstream Flatcar base image alone
-would not satisfy G1 and is forbidden.
+`BLOCKED` without mutating Kubernetes until clean artifact, golden-image, and
+offline-boot evidence for the current source commit exists and a reviewed
+create-only uploader is enabled. Publishing the verified upstream Flatcar base
+image alone would not satisfy G1 and is forbidden.
 
 ### Artifact trust decision
 

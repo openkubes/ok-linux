@@ -238,8 +238,20 @@ ok125-artifacts: ## Verify signed Flatcar/Kubernetes inputs (ARCH=amd64|arm64)
 	@$(MAKE) --no-print-directory ok125-tools
 	@python3 scripts/adoption/OK-125/verify_artifacts.py --arch "$(ARCH)"
 
-.PHONY: ok125-publish-kubevirt
-ok125-publish-kubevirt: ## Enforce the fail-closed KubeVirt publication boundary
+.PHONY: ok125-golden-image
+ok125-golden-image: ## Build the reproducible amd64 Flatcar/Kubernetes image (Linux root)
+	@python3 scripts/adoption/OK-125/build_golden_image.py
+
+.PHONY: ok125-golden-qemu
+ok125-golden-qemu: ok97-tools ## Boot and verify the golden image without network/SSH
+	@scripts/adoption/OK-125/run_golden_qemu.sh
+
+.PHONY: ok125-publication-preflight
+ok125-publication-preflight: ## Validate KubeVirt publication inputs without cluster contact
 	@python3 scripts/adoption/OK-125/publication_preflight.py
+
+.PHONY: ok125-publish-kubevirt
+ok125-publish-kubevirt: ## Create/upload the KubeVirt golden PVC once (requires OK125_APPLY=yes)
+	@python3 scripts/adoption/OK-125/publish_kubevirt.py
 
 .DEFAULT_GOAL := help
