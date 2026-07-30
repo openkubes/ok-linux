@@ -53,6 +53,32 @@ customization:
 
 No extensions are active in the base kubevirt profile. The base Talos image is sufficient for KubeVirt VMs.
 
+### Sovereign KubeVirt boot image
+
+Cluster creation does not import the qcow2 from Image Factory for every VM.
+The exact `talos.version` + `schematic_id` + `amd64` +
+`openstack-amd64.qcow2` tuple is recorded in `talos.boot_artifact`. Its
+reviewed SHA-256 and derived identity select an immutable PVC in the
+platform-owned `ok-images` namespace. `ok-cluster` consumes that PVC through
+local CDI clones; it does not decide Talos artifact identity.
+
+The public Image Factory does not provide the enterprise checksum/signature
+endpoints for generated schematic assets. The accepted public-factory trust
+boundary is therefore a reviewed first-acquisition SHA-256 pin followed by a
+fresh byte-for-byte digest check before publication. Publication is
+create-only: an existing identity is never patched or overwritten.
+
+```bash
+# Offline/local verification of an acquired artifact.
+make ok130-verify-artifact ARTIFACT=/path/to/openstack-amd64.qcow2
+
+# Read-only management preflight. Publication additionally requires
+# OK130_APPLY=yes and a clean, pushed source state.
+make ok130-publication-preflight \
+  ARTIFACT=/path/to/openstack-amd64.qcow2 \
+  OK130_KUBECONFIG=~/.kube/ok-infra.yaml
+```
+
 To regenerate or verify the schematic ID:
 
 ```bash
@@ -102,7 +128,9 @@ spec:
 
 ## Known constraints
 
-- VMs must run on `ok-gpu` (GEX44) — ok-infra has QEMU serial console issues
+- The OK-130 Golden-Image path is validated only for amd64 KubeVirt on
+  `ok-infra` with `ok-storage-block`; this does not broaden other profile
+  claims.
 - Install disk is always `/dev/vda` (virtio) — not `/dev/sda`
 - `console=ttyS0` kernel arg is required for CAPK bootstrap readiness check
 - CAPK uses `cloudInitConfigDrive` (OpenStack format) — Talos reads this correctly via `openstack-amd64.qcow2`

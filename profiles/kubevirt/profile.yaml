@@ -2,6 +2,27 @@ talos:
   version: v1.9.5
   schematic_id: ce4c980550dd2ab1b17bbf2b08801c7eb59418eafe8f279833297925d67c7515
   image: https://factory.talos.dev/installer/ce4c980550dd2ab1b17bbf2b08801c7eb59418eafe8f279833297925d67c7515:v1.9.5
+  boot_artifact:
+    architecture: amd64
+    platform: openstack
+    format: qcow2
+    filename: openstack-amd64.qcow2
+    url: https://factory.talos.dev/image/ce4c980550dd2ab1b17bbf2b08801c7eb59418eafe8f279833297925d67c7515/v1.9.5/openstack-amd64.qcow2
+    size_bytes: 98844672
+    sha256: 9bb07c3a585745dd888f6f30f3c5df9c69bf6752171a3058f84ad2ed11dec4f7
+    identity: sha256:62a75f2e872a386ee70fe27158b6e235515d7c0a73f28ce8d95a8547236f1495
+    provenance:
+      release: https://github.com/siderolabs/talos/releases/tag/v1.9.5
+      schematic: profiles/kubevirt/schematic.yaml
+      acquired_at: "2026-07-30T13:21:07Z"
+      verification: reviewed-sha256-pin
+    golden_image:
+      namespace: ok-images
+      claim: talos-v1-9-5-ce4c980550dd-9bb07c3a5857-amd64
+      storage_class: ok-storage-block
+      capacity: 2Gi
+      access_mode: ReadWriteOnce
+      volume_mode: Filesystem
 kernel_args:
 - console=ttyS0
 - net.ifnames=0
