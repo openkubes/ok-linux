@@ -5,7 +5,7 @@
 **Maintainer:** Kubernauts / OpenKubes  
 **Repository:** [github.com/openkubes/ok-linux](https://github.com/openkubes/ok-linux)  
 **Jira Epic:** [OK-37](https://kubernauts.atlassian.net/browse/OK-37)  
-**Last updated:** 2026-07-01
+**Last updated:** 2026-07-30
 
 ---
 
@@ -462,6 +462,7 @@ Significant architectural decisions are documented as Architecture Decision Reco
 | [ADR-006](adr/ADR-006-extensions-phase-3.md) | Extensions come after Phase 2 | Accepted |
 | [ADR-007](adr/ADR-007-archive-naming.md) | archive/ instead of _archive/ | Accepted |
 | [ADR-008](adr/ADR-008-distribution-layer-not-fork.md) | ok-linux is a Distribution Layer, not a Fork | Accepted |
+| [ADR-009](adr/ADR-009-flatcar-kubevirt-constrained-support.md) | Flatcar on KubeVirt is accepted only inside a pinned amd64 support envelope | Accepted |
 
 ---
 

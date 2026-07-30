@@ -20,6 +20,10 @@ ARTIFACT_MANIFEST_PATH = ADOPTION / "artifact-manifest.yaml"
 PUBLICATION_BOUNDARY_PATH = ADOPTION / "publication-boundary.yaml"
 PUBLICATION_RECORD_PATH = ADOPTION / "kubevirt-publication-record.md"
 RUNTIME_RECORD_PATH = ADOPTION / "runtime-acceptance-record.md"
+SUPPORT_DECISION_PATH = (
+    ROOT / "docs" / "adr" / "ADR-009-flatcar-kubevirt-constrained-support.md"
+)
+AGGREGATOR_PATH = ROOT / "scripts" / "adoption" / "OK-125" / "aggregate.py"
 PUBLISHER_PATH = ROOT / "scripts" / "adoption" / "OK-125" / "publish_kubevirt.py"
 PLAN_PATH = ADOPTION / "evidence-plan.md"
 TALOS_BASELINE_PATH = ROOT / "docs" / "spikes" / "OK-97" / "talos-baseline.sha256"
@@ -167,6 +171,7 @@ def main() -> int:
     candidate_text = CANDIDATE_PATH.read_text(encoding="utf-8")
     publication_record = PUBLICATION_RECORD_PATH.read_text(encoding="utf-8")
     runtime_record = RUNTIME_RECORD_PATH.read_text(encoding="utf-8")
+    support_record = SUPPORT_DECISION_PATH.read_text(encoding="utf-8")
     publisher_text = PUBLISHER_PATH.read_text(encoding="utf-8")
 
     check(
@@ -174,9 +179,10 @@ def main() -> int:
         "candidate references the unchanged ADR-016 contract",
     )
     check(
-        candidate["metadata"]["status"] == "adoption-gated"
-        and candidate["metadata"]["deployable"] is False,
-        "candidate is explicitly non-deployable",
+        candidate["metadata"]["status"] == "constrained-approved"
+        and candidate["metadata"]["deployable"] is False
+        and candidate["metadata"]["promotion_eligible"] is True,
+        "candidate records the constrained decision but remains non-deployable",
     )
     check(
         candidate["implementation"]
@@ -438,12 +444,12 @@ def main() -> int:
         "G1_kubernetes_node_ready": "PASS",
         "G2_day2_node_replacement": "PASS",
         "G3_provider_scoped_bootstrap_secret": "PASS",
-        "G4_arm64_boot_update_rollback": "NOT_TESTED",
-        "G5_flatcar_kubevirt_support_decision": "NOT_DECIDED",
+        "G4_arm64_boot_update_rollback": "NOT_APPLICABLE",
+        "G5_flatcar_kubevirt_support_decision": "CONSTRAINED_ACCEPTED",
     }
     check(
         gates == expected_gates,
-        "runtime PASS claims stay bounded while G4 and G5 remain open",
+        "runtime PASS and architecture-decision claims remain distinct",
     )
     check(
         candidate["runtime_evidence"]
@@ -466,14 +472,85 @@ def main() -> int:
                 "G1 Kubernetes bootstrap to Node Ready: `PASS`",
                 "G2 Day-2 node replacement, expected failure, and revert: `PASS`",
                 "G3 provider-scoped bootstrap Secret injection: `PASS`",
-                "G4 representative ARM64 boot/update/rollback: `NOT_TESTED`",
-                "G5 Flatcar-on-KubeVirt support decision: `NOT_DECIDED`",
+                "G4 representative ARM64 boot/update/rollback: `NOT_APPLICABLE`",
+                "G5 Flatcar-on-KubeVirt support decision: `CONSTRAINED_ACCEPTED`",
                 "workload API unavailable for 17 seconds",
                 "mutable Machine labels were not accepted",
                 "original UID",
             )
         ),
         "G1-G3 PASS claims are bound to the curated runtime and cleanup record",
+    )
+    support = candidate["support_decision"]
+    check(
+        support
+        == {
+            "outcome": "constrained",
+            "decision_ref": str(SUPPORT_DECISION_PATH.relative_to(ROOT)),
+            "decided_at": "2026-07-30",
+            "upstream_support_class": (
+                "community-support-no-kubevirt-release-tests"
+            ),
+            "operational_risk_owner": {
+                "organization": (
+                    "Kubernauts / OpenKubes Platform Engineering"
+                ),
+                "accountable": "Arash Kaffamanesh",
+            },
+            "envelope": {
+                "flatcar_channel": "stable",
+                "flatcar_version": "4593.2.4",
+                "architectures": ["amd64"],
+                "provider": "kubevirt",
+                "kubernetes_versions": ["v1.34.1"],
+                "capi_version": "v1.13.3",
+                "capk_version": "v0.11.2",
+                "kubevirt_version": "v1.8.1",
+                "cilium_version": "1.19.6",
+                "runtime_validated_topology": (
+                    "one-control-plane-one-worker"
+                ),
+                "continuous_control_plane_api_slo": False,
+            },
+            "lifecycle": {
+                "os_change": (
+                    "immutable-identity-bound-node-replacement"
+                ),
+                "failed_replacement": (
+                    "revert-declared-template-references"
+                ),
+                "in_place_update_authority": False,
+            },
+            "exclusions": [
+                "arm64",
+                "baremetal-and-edge",
+                "providers-other-than-kubevirt",
+                "unvalidated-ha-or-scaled-topologies",
+                "unpinned-component-versions",
+                "ssh-or-imperative-guest-maintenance",
+            ],
+            "ordinary_lifecycle_enabled": False,
+        },
+        "G4 and G5 are bound to the exact amd64 constrained envelope",
+    )
+    check(
+        SUPPORT_DECISION_PATH.is_file()
+        and all(
+            term in support_record
+            for term in (
+                "**Decision:** Constrained",
+                "community support",
+                "release tests do not run",
+                "Accountable owner:** Arash Kaffamanesh",
+                "17-second workload API interruption",
+                "ARM64",
+                "## Revalidation triggers",
+                "ordinary `ok-cluster` lifecycle path",
+                "ADR-Platform-016",
+                "Talos remains the default and is unchanged",
+            )
+        ),
+        "G5 ADR records upstream limits, risk ownership, and revalidation",
     )
     check(
         candidate["upstream_basis"]["capk_version"] == "v0.11.2"
@@ -489,24 +566,36 @@ def main() -> int:
     )
     check(
         not any(
-            re.search(pattern, candidate_text + "\n" + runtime_record)
+            re.search(
+                pattern,
+                candidate_text + "\n" + runtime_record + "\n" + support_record,
+            )
             for pattern in secret_patterns
         ),
-        "candidate and runtime record contain no secret or authorized-key value",
+        "candidate and decision records contain no secret or authorized-key value",
     )
 
     expected_plan_terms = (
         "make ok125-static",
+        "make ok125-evidence",
         "make ok125-golden-image",
         "make ok125-golden-qemu",
         "make ok125-render",
         "KubeadmBootstrapFormatIgnition",
         "virtualMachineBootstrapCheck.checkStrategy: none",
-        "Until the final decision is recorded, Flatcar remains **not approved",
+        "The G5 decision does not itself enable production deployment",
     )
     check(
         all(term in plan for term in expected_plan_terms),
         "executable evidence plan retains its fail-closed guardrails",
+    )
+    check(
+        AGGREGATOR_PATH.is_file()
+        and "PROMOTION_PENDING" in AGGREGATOR_PATH.read_text(encoding="utf-8")
+        and "NOT_APPLICABLE" in AGGREGATOR_PATH.read_text(encoding="utf-8")
+        and "CONSTRAINED_ACCEPTED"
+        in AGGREGATOR_PATH.read_text(encoding="utf-8"),
+        "public evidence aggregator separates decision from deployment",
     )
 
     computed_identity = canonical_digest(identity_input(candidate))

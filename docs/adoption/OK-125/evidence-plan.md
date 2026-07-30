@@ -1,6 +1,7 @@
 # OK-125 Flatcar production-adoption evidence plan
 
-**Status:** approved execution plan; G1–G3 passed, G4 and G5 remain open
+**Status:** executed decision plan; G1–G3 passed, G4 is out of the amd64-only
+envelope, and G5 is constrained-accepted
 
 **Ticket:** [OK-125](https://kubernauts.atlassian.net/browse/OK-125)
 
@@ -11,8 +12,10 @@
 **Current execution state:** the digest-pinned amd64 golden image was published
 create-only to `ok-images/flatcar-stable-4593-2-4-amd64-kubevirt` on 2026-07-29.
 G1, G2, and G3 subsequently passed on the disposable KubeVirt runtime and are
-recorded in `runtime-acceptance-record.md`. G4 remains `NOT_TESTED`, G5 remains
-`NOT_DECIDED`, and the candidate remains non-deployable.
+recorded in `runtime-acceptance-record.md`. On 2026-07-30, ADR-009 excluded
+ARM64 from the accepted envelope (`G4: NOT_APPLICABLE`) and constrained-accepted
+G5. The candidate remains non-deployable until a reviewed ordinary-lifecycle
+promotion enforces that envelope.
 
 ## Decision boundary
 
@@ -33,8 +36,9 @@ This work MUST NOT:
 - claim a runtime or architecture gate as passed from static configuration
   alone.
 
-Until the final decision is recorded, Flatcar remains **not approved for
-production adoption**.
+The G5 decision does not itself enable production deployment. Flatcar remains
+absent from the ordinary lifecycle until a reviewed promotion enforces the
+exact ADR-009 envelope.
 
 ## Ownership and separation
 
@@ -76,15 +80,16 @@ testable before it is applied.
 
 ## Current gate state
 
-| Gate | Initial state | Required disposition |
+| Gate | Initial state | Final disposition |
 |---|---|---|
 | G1 Kubernetes bootstrap to `Node Ready` | `NOT_TESTED` | runtime `PASS` |
 | G2 Day-2 convergence through node replacement | `NOT_TESTED` | happy-path and failed-replacement `PASS` |
 | G3 Provider-scoped bootstrap secret injection | `NOT_TESTED` | runtime boundary `PASS` |
-| G4 Representative ARM64 boot/update/rollback | `NOT_TESTED` | representative-hardware `PASS` for edge approval |
-| G5 Flatcar-on-KubeVirt support decision | `NOT_DECIDED` | explicit accepted/constrained/rejected decision |
+| G4 Representative ARM64 boot/update/rollback | `NOT_TESTED` | `NOT_APPLICABLE`: ARM64/edge excluded from the amd64-only envelope |
+| G5 Flatcar-on-KubeVirt support decision | `NOT_DECIDED` | `CONSTRAINED_ACCEPTED` by ADR-009 |
 
-`NOT_TESTED` and `NOT_DECIDED` are never serialized as `PASS`.
+`NOT_TESTED`, `NOT_DECIDED`, and `NOT_APPLICABLE` are never serialized as
+runtime `PASS`.
 
 ## Planned command contract
 
@@ -322,9 +327,10 @@ representative ARM64 hardware with its real boot firmware and storage path.
 - unattended return to the previous version/partition;
 - final health marker and proof that no SSH recovery occurred.
 
-If representative hardware is unavailable, G4 remains `NOT_TESTED` and the
-constrained-edge Flatcar profile remains a no-go. The final decision must state
-explicitly whether any approval is limited to the datacenter envelope.
+The 2026-07-30 ADR-009 decision excludes ARM64 and edge from the accepted
+production envelope. G4 is therefore `NOT_APPLICABLE`, not `PASS`. Static ARM64
+artifact pins do not grant runtime support. Any future ARM64 or edge promotion
+must restore G4 as a required gate and execute all evidence above.
 
 ## Gate G5 — Flatcar-on-KubeVirt support decision
 
@@ -348,6 +354,19 @@ The record must:
 
 Only an accepted or explicitly constrained decision with satisfied in-scope
 runtime gates permits a profile status to move from `spike-only`.
+
+### Recorded decision
+
+ADR-009 records `CONSTRAINED_ACCEPTED` for an exact, self-supported amd64
+Flatcar/KubeVirt envelope. It names Kubernauts / OpenKubes Platform Engineering
+as operational risk owner and Arash Kaffamanesh as accountable owner. It also
+records the absent upstream KubeVirt release tests, the observed 17-second
+single-control-plane API switchover, lifecycle/recovery boundaries, exclusions,
+and component-level revalidation triggers.
+
+The candidate status may record the accepted decision, but `deployable` remains
+false and the ordinary `ok-cluster` type allowlist remains closed until a
+separate reviewed promotion implements the exact envelope.
 
 ## Shared-contract and Talos regression gates
 
@@ -407,8 +426,10 @@ Every machine-readable gate result includes:
 - boolean assertions for SSH lifecycle use and secret-value capture;
 - explicit `NOT_TESTED`, `FAIL`, or `NOT_DECIDED` entries for incomplete gates.
 
-The aggregate result is `PASS` only when every gate required by the final
-envelope-scoped adoption decision passes and all regression gates remain green.
+The aggregate runtime result is `PASS` only when every runtime gate required by
+the final envelope-scoped adoption decision passes and all regression gates
+remain green. An explicitly excluded architecture is `NOT_APPLICABLE`, never a
+runtime `PASS`.
 
 ## Cleanup and stop conditions
 
@@ -432,10 +453,12 @@ envelope-scoped adoption decision passes and all regression gates remain green.
    semantics.
 3. Run G1 and G3 together on the disposable amd64 KubeVirt cluster.
 4. Run G2 healthy and failed replacement cases.
-5. Prepare and run G4 on representative ARM64 hardware.
-6. Record G5 and the envelope-scoped production decision.
+5. Decide the production envelope: exclude ARM64/edge, making G4
+   `NOT_APPLICABLE` rather than `PASS`.
+6. Record G5 as `CONSTRAINED_ACCEPTED` in ADR-009.
 7. Update OK-125 with linked commits, PRs, curated evidence, cleanup result, and
-   the final disposition.
+   the final disposition; promote the ordinary lifecycle only through an
+   explicit reviewed change.
 
 No production-profile code or live controller change precedes review of this
 plan.

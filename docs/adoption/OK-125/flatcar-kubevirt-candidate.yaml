@@ -2,8 +2,9 @@ apiVersion: ok-linux.openkubes.io/v1alpha1
 kind: OSImplementationProfileCandidate
 metadata:
   name: flatcar-kubevirt-adoption
-  status: adoption-gated
+  status: constrained-approved
   deployable: false
+  promotion_eligible: true
 
 # The shared guarantees remain defined exclusively by ADR-Platform-016.
 # Everything below this reference is implementation/profile evidence.
@@ -64,7 +65,7 @@ upstream_basis:
   deviations:
     - no SSH bootstrap check or authorized key
     - platform-owned PVC instead of a public container image
-    - adoption remains blocked until all OK-125 gates have an accepted result
+    - ordinary lifecycle remains disabled until a reviewed promotion enforces the constrained support envelope
 
 identity:
   algorithm: sha256
@@ -113,5 +114,40 @@ runtime_gates:
   G1_kubernetes_node_ready: PASS
   G2_day2_node_replacement: PASS
   G3_provider_scoped_bootstrap_secret: PASS
-  G4_arm64_boot_update_rollback: NOT_TESTED
-  G5_flatcar_kubevirt_support_decision: NOT_DECIDED
+  G4_arm64_boot_update_rollback: NOT_APPLICABLE
+  G5_flatcar_kubevirt_support_decision: CONSTRAINED_ACCEPTED
+
+support_decision:
+  outcome: constrained
+  decision_ref: docs/adr/ADR-009-flatcar-kubevirt-constrained-support.md
+  decided_at: "2026-07-30"
+  upstream_support_class: community-support-no-kubevirt-release-tests
+  operational_risk_owner:
+    organization: Kubernauts / OpenKubes Platform Engineering
+    accountable: Arash Kaffamanesh
+  envelope:
+    flatcar_channel: stable
+    flatcar_version: 4593.2.4
+    architectures:
+      - amd64
+    provider: kubevirt
+    kubernetes_versions:
+      - v1.34.1
+    capi_version: v1.13.3
+    capk_version: v0.11.2
+    kubevirt_version: v1.8.1
+    cilium_version: 1.19.6
+    runtime_validated_topology: one-control-plane-one-worker
+    continuous_control_plane_api_slo: false
+  lifecycle:
+    os_change: immutable-identity-bound-node-replacement
+    failed_replacement: revert-declared-template-references
+    in_place_update_authority: false
+  exclusions:
+    - arm64
+    - baremetal-and-edge
+    - providers-other-than-kubevirt
+    - unvalidated-ha-or-scaled-topologies
+    - unpinned-component-versions
+    - ssh-or-imperative-guest-maintenance
+  ordinary_lifecycle_enabled: false

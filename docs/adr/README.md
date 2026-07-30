@@ -37,6 +37,7 @@ An ADR documents a significant architectural decision: the context that led to i
 | [ADR-006](ADR-006-extensions-phase-3.md) | Extensions come after Phase 2 | Accepted |
 | [ADR-007](ADR-007-archive-naming.md) | archive/ instead of _archive/ | Accepted |
 | [ADR-008](ADR-008-distribution-layer-not-fork.md) | ok-linux is a Distribution Layer, not a Fork | Accepted |
+| [ADR-009](ADR-009-flatcar-kubevirt-constrained-support.md) | Constrained Flatcar support on KubeVirt | Accepted |
 
 ## How to add a new ADR
 

@@ -1,7 +1,8 @@
 # OK-125 amd64 KubeVirt runtime acceptance record
 
-**Status:** PASS for G1, G2, and G3; production adoption remains blocked by G4
-and G5
+**Status:** PASS for G1, G2, and G3; G4 is explicitly out of the amd64-only
+support envelope; G5 is constrained-accepted; ordinary lifecycle promotion
+remains disabled
 
 **Completed:** 2026-07-29T17:26:24Z
 
@@ -88,7 +89,42 @@ unchanged and Ready. Reverting the MachineDeployment desired references
 restored convergence through the controller without interactive repair.
 Failure resources and their PVC/PV state were then absent.
 
-## Cleanup and remaining gates
+## G4 — ARM64 scope disposition
+
+**Result:** `NOT_APPLICABLE` for the accepted support envelope, not `PASS`
+
+The 2026-07-30 decision limits Flatcar/KubeVirt production consideration to
+`amd64`. ARM64, bare-metal, and edge are excluded. Existing ARM64 artifact pins
+remain supply-chain verification inputs only and do not assert boot, update,
+rollback, or production support.
+
+Any future ARM64 promotion must reopen this boundary and provide the
+representative-hardware boot, update, forced-failure, automatic-rollback, and
+no-SSH evidence originally defined by G4.
+
+## G5 — Flatcar-on-KubeVirt support decision
+
+**Result:** `CONSTRAINED_ACCEPTED`
+
+[ADR-009](../../adr/ADR-009-flatcar-kubevirt-constrained-support.md) accepts
+Flatcar on KubeVirt as an OpenKubes self-supported option only for the pinned
+amd64 envelope. Flatcar officially classifies KubeVirt as community support
+because its release tests do not run for the platform; the CAPK v0.11.2
+Flatcar template is integration guidance, not an upstream support SLA.
+
+The operational risk owner is Kubernauts / OpenKubes Platform Engineering,
+with Arash Kaffamanesh accountable for revalidation and stop decisions. The
+accepted envelope is Flatcar stable 4593.2.4, Kubernetes v1.34.1, CAPI/CABPK/KCP
+v1.13.3, CAPK v0.11.2, KubeVirt v1.8.1, and Cilium 1.19.6 on amd64. The
+runtime-validated topology is one control-plane and one worker. Its observed
+17-second API switchover requires a maintenance window; uninterrupted API
+availability and unvalidated HA/scaled topologies are not claimed.
+
+G5 is an architecture decision, not an implicit deployment action. The
+ordinary `ok-cluster` lifecycle remains disabled until a reviewed promotion
+enforces this exact envelope.
+
+## Cleanup and final gate state
 
 The guarded cleanup removed the disposable CAPI cluster, namespace, runtime
 Secrets, VMs, DataVolumes, PVCs, clone Role/RoleBinding, and all PVs whose
@@ -100,7 +136,10 @@ Current gate state:
 - G1 Kubernetes bootstrap to Node Ready: `PASS`
 - G2 Day-2 node replacement, expected failure, and revert: `PASS`
 - G3 provider-scoped bootstrap Secret injection: `PASS`
-- G4 representative ARM64 boot/update/rollback: `NOT_TESTED`
-- G5 Flatcar-on-KubeVirt support decision: `NOT_DECIDED`
+- G4 representative ARM64 boot/update/rollback: `NOT_APPLICABLE`
+  (`amd64-only`; ARM64 excluded, not passed)
+- G5 Flatcar-on-KubeVirt support decision: `CONSTRAINED_ACCEPTED`
 
-Flatcar remains non-deployable and not approved for production adoption.
+The constrained amd64 architecture decision is accepted. The candidate remains
+non-deployable until the separate ordinary-lifecycle promotion is reviewed and
+enforces the ADR-009 support envelope.
