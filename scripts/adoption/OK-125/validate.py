@@ -23,6 +23,8 @@ RUNTIME_RECORD_PATH = ADOPTION / "runtime-acceptance-record.md"
 SUPPORT_DECISION_PATH = (
     ROOT / "docs" / "adr" / "ADR-009-flatcar-kubevirt-constrained-support.md"
 )
+PRODUCTION_PROFILE_PATH = ROOT / "profiles" / "flatcar-kubevirt" / "profile.yaml"
+PROMOTION_RECORD_PATH = ADOPTION / "promotion-record.md"
 AGGREGATOR_PATH = ROOT / "scripts" / "adoption" / "OK-125" / "aggregate.py"
 PUBLISHER_PATH = ROOT / "scripts" / "adoption" / "OK-125" / "publish_kubevirt.py"
 PLAN_PATH = ADOPTION / "evidence-plan.md"
@@ -172,6 +174,9 @@ def main() -> int:
     publication_record = PUBLICATION_RECORD_PATH.read_text(encoding="utf-8")
     runtime_record = RUNTIME_RECORD_PATH.read_text(encoding="utf-8")
     support_record = SUPPORT_DECISION_PATH.read_text(encoding="utf-8")
+    production_profile = load_yaml(PRODUCTION_PROFILE_PATH)
+    production_profile_text = PRODUCTION_PROFILE_PATH.read_text(encoding="utf-8")
+    promotion_record = PROMOTION_RECORD_PATH.read_text(encoding="utf-8")
     publisher_text = PUBLISHER_PATH.read_text(encoding="utf-8")
 
     check(
@@ -529,9 +534,109 @@ def main() -> int:
                 "unpinned-component-versions",
                 "ssh-or-imperative-guest-maintenance",
             ],
-            "ordinary_lifecycle_enabled": False,
+            "ordinary_lifecycle_enabled": True,
         },
         "G4 and G5 are bound to the exact amd64 constrained envelope",
+    )
+    check(
+        candidate["promotion"]
+        == {
+            "status": "ENABLED_CONSTRAINED",
+            "profile_ref": str(PRODUCTION_PROFILE_PATH.relative_to(ROOT)),
+            "record_ref": str(PROMOTION_RECORD_PATH.relative_to(ROOT)),
+            "historical_candidate_deployable": False,
+        }
+        and PROMOTION_RECORD_PATH.is_file(),
+        "candidate promotion points to a distinct production profile and record",
+    )
+    check(
+        all(
+            term in promotion_record
+            for term in (
+                "**Deployment:** `ENABLED_CONSTRAINED`",
+                "profiles/flatcar-kubevirt/profile.yaml",
+                "explicit management kubeconfig",
+                "locally available Cilium 1.19.6 chart",
+                "clean, pushed `ok-linux` and `ok-cluster`",
+                "does not mutate a live cluster",
+                "ADR-Platform-016 is unchanged",
+                "Talos profile inputs and lifecycle behavior are unchanged",
+            )
+        ),
+        "promotion record preserves explicit activation and ownership boundaries",
+    )
+    check(
+        production_profile["apiVersion"] == "ok-linux.openkubes.io/v1alpha1"
+        and production_profile["kind"] == "OSImplementationProfile"
+        and production_profile["metadata"]
+        == {
+            "name": "flatcar-kubevirt",
+            "status": "production-constrained",
+            "deployable": True,
+        }
+        and production_profile["contract_ref"] == candidate["contract_ref"]
+        and production_profile["decision_ref"]
+        == str(SUPPORT_DECISION_PATH.relative_to(ROOT))
+        and production_profile["evidence_ref"]
+        == str(RUNTIME_RECORD_PATH.relative_to(ROOT))
+        and production_profile["implementation"]
+        == candidate["implementation"],
+        "production profile is distinct, deployable, and contract-bound",
+    )
+    expected_production_artifacts = {
+        "boot_image": {
+            "file": candidate["artifacts"]["boot_image"]["file"],
+            "digest": candidate["artifacts"]["boot_image"]["digest"],
+            "composition_digest": candidate["artifacts"]["boot_image"][
+                "composition_digest"
+            ],
+            "runtime_distribution": candidate["artifacts"]["boot_image"][
+                "runtime_distribution"
+            ],
+        },
+        "kubernetes_payload": {
+            "version": candidate["artifacts"]["kubernetes_payload"]["version"],
+            "digest": candidate["artifacts"]["kubernetes_payload"]["digest"],
+            "delivery": candidate["artifacts"]["kubernetes_payload"]["delivery"],
+        },
+    }
+    check(
+        production_profile["artifacts"] == expected_production_artifacts
+        and production_profile["bootstrap"] == candidate["bootstrap"]
+        and production_profile["lifecycle"]
+        == {
+            **candidate["lifecycle"],
+            "in_place_update_authority": False,
+        }
+        and production_profile["identity"]
+        == {
+            "algorithm": candidate["identity"]["algorithm"],
+            "digest": candidate["identity"]["digest"],
+            "profile_revision": 1,
+        },
+        "production profile is an exact projection of verified candidate inputs",
+    )
+    check(
+        production_profile["support_envelope"]
+        == {
+            "decision": "constrained",
+            "architecture": "amd64",
+            "provider": "kubevirt",
+            "flatcar_channel": "stable",
+            "flatcar_version": "4593.2.4",
+            "kubernetes_version": "v1.34.1",
+            "capi_version": "v1.13.3",
+            "capk_version": "v0.11.2",
+            "kubevirt_version": "v1.8.1",
+            "cilium_version": "1.19.6",
+            "runtime_validated_topology": {
+                "control_plane_replicas": 1,
+                "worker_replicas": 1,
+            },
+            "continuous_control_plane_api_slo": False,
+            "exclusions": support["exclusions"],
+        },
+        "production support envelope remains exact and amd64-only",
     )
     check(
         SUPPORT_DECISION_PATH.is_file()
@@ -568,7 +673,15 @@ def main() -> int:
         not any(
             re.search(
                 pattern,
-                candidate_text + "\n" + runtime_record + "\n" + support_record,
+                candidate_text
+                + "\n"
+                + runtime_record
+                + "\n"
+                + support_record
+                + "\n"
+                + production_profile_text
+                + "\n"
+                + promotion_record,
             )
             for pattern in secret_patterns
         ),
@@ -583,7 +696,7 @@ def main() -> int:
         "make ok125-render",
         "KubeadmBootstrapFormatIgnition",
         "virtualMachineBootstrapCheck.checkStrategy: none",
-        "The G5 decision does not itself enable production deployment",
+        "The G5 decision did not itself enable production deployment",
     )
     check(
         all(term in plan for term in expected_plan_terms),
@@ -591,7 +704,8 @@ def main() -> int:
     )
     check(
         AGGREGATOR_PATH.is_file()
-        and "PROMOTION_PENDING" in AGGREGATOR_PATH.read_text(encoding="utf-8")
+        and "ENABLED_CONSTRAINED"
+        in AGGREGATOR_PATH.read_text(encoding="utf-8")
         and "NOT_APPLICABLE" in AGGREGATOR_PATH.read_text(encoding="utf-8")
         and "CONSTRAINED_ACCEPTED"
         in AGGREGATOR_PATH.read_text(encoding="utf-8"),

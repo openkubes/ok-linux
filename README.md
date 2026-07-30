@@ -2,10 +2,13 @@
 
 **ok-linux** is the Kubernetes Host OS layer of [OpenKubes](https://github.com/openkubes/openkubes).
 
-It provides **Talos Linux profiles**, **Image Factory schematics**, and **MachineConfig presets** — optimized for running Kubernetes nodes on bare metal, KubeVirt, and edge environments.
+It provides curated Kubernetes host-OS profiles. Talos remains the default;
+Flatcar is available only through the constrained amd64/KubeVirt profile
+accepted by ADR-009.
 
 > ok-linux is not a general-purpose Linux distribution.
-> It is a curated OS abstraction on top of [Talos Linux](https://www.talos.dev/) —
+> It is a curated OS abstraction with [Talos Linux](https://www.talos.dev/) as
+> the default —
 > so that [ok-cluster](https://github.com/openkubes/ok-cluster) only needs to say:
 >
 > ```yaml
@@ -24,6 +27,7 @@ It provides **Talos Linux profiles**, **Image Factory schematics**, and **Machin
 ok-linux/
 ├── profiles/          # Declarative OS profiles per target environment
 │   ├── kubevirt/      # Talos VMs under KubeVirt (QEMU/KVM)       ✅
+│   ├── flatcar-kubevirt/ # constrained Flatcar/amd64/KubeVirt      ✅
 │   ├── baremetal/     # Physical servers (Hetzner AX/EX)           ✅
 │   ├── edge/          # Single-node, IoT, ROS2                     📋 draft
 │   └── gpu/           # GPU nodes (RTX 4000 Ada, first-class)      📋 planned
@@ -51,11 +55,12 @@ Each profile is a declarative YAML describing the complete OS configuration for 
 | Profile | Target | Status |
 |---|---|---|
 | `kubevirt` | Talos VMs under KubeVirt | ✅ stable — verified against running cluster |
+| `flatcar-kubevirt` | Flatcar amd64 VMs under KubeVirt | ✅ constrained — ADR-009 |
 | `baremetal` | Hetzner AX/EX bare metal | 🚧 in progress |
 | `edge` | IoT / single-node / ROS2 | 📋 draft |
 | `gpu` | GPU nodes (RTX 4000 Ada) | 📋 planned |
 
-Each profile contains three equal core artifacts:
+Talos profiles contain three equal core artifacts:
 
 ```
 profiles/kubevirt/
@@ -80,6 +85,11 @@ ok-cluster's cluster-config.yaml   os.profile: kubevirt, os.schematic_id: <resol
         ↓
 Running cluster
 ```
+
+The constrained Flatcar path consumes
+`profiles/flatcar-kubevirt/profile.yaml`. Its OS identity is owned here, while
+KubeVirt transport, storage, scheduling, and CAPI lifecycle mechanics remain in
+ok-cluster.
 
 This requires `ok-linux` and `ok-cluster` to be sibling directories:
 
@@ -116,7 +126,7 @@ The kubevirt profile's schematic ID (`ce4c980...`) has been verified twice again
 ## Specification & Architecture Decisions
 
 - [docs/spec.md](docs/spec.md) — full specification: principles, profile schema, Image Factory contract, extension governance, integration contract, versioning policy
-- [docs/adr/](docs/adr/) — Architecture Decision Records (ADR-001 through ADR-008): why Talos, why profiles, why GPU is first-class, why ok-linux is a distribution layer and not a Talos fork
+- [docs/adr/](docs/adr/) — Architecture Decision Records (ADR-001 through ADR-009), including the constrained Flatcar/KubeVirt support decision
 
 ---
 

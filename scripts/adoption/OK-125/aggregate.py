@@ -14,6 +14,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[3]
 ADOPTION = ROOT / "docs" / "adoption" / "OK-125"
 CANDIDATE_PATH = ADOPTION / "flatcar-kubevirt-candidate.yaml"
+PRODUCTION_PROFILE_PATH = ROOT / "profiles" / "flatcar-kubevirt" / "profile.yaml"
 STATIC_RESULT_PATH = ADOPTION / ".evidence" / "static.json"
 EXPECTED_GATES = {
     "G1_kubernetes_node_ready": "PASS",
@@ -46,6 +47,7 @@ def overall_status() -> str:
 
 def main() -> int:
     candidate = load_yaml(CANDIDATE_PATH)
+    production_profile = load_yaml(PRODUCTION_PROFILE_PATH)
     static_result = json.loads(STATIC_RESULT_PATH.read_text(encoding="utf-8"))
     support = candidate["support_decision"]
     gates = candidate["runtime_gates"]
@@ -75,8 +77,12 @@ def main() -> int:
     check(
         candidate["metadata"]["status"] == "constrained-approved"
         and candidate["metadata"]["deployable"] is False
-        and support["ordinary_lifecycle_enabled"] is False,
-        "architecture approval does not enable the ordinary lifecycle",
+        and candidate["promotion"]["status"] == "ENABLED_CONSTRAINED"
+        and production_profile["metadata"]["status"]
+        == "production-constrained"
+        and production_profile["metadata"]["deployable"] is True
+        and support["ordinary_lifecycle_enabled"] is True,
+        "historical candidate stays closed while the exact profile is promoted",
     )
     check(
         candidate["lifecycle"]["ssh_lifecycle_authority"] is False
@@ -99,7 +105,8 @@ def main() -> int:
         "decision_status": gates[
             "G5_flatcar_kubevirt_support_decision"
         ],
-        "deployment_status": "PROMOTION_PENDING",
+        "deployment_status": "ENABLED_CONSTRAINED",
+        "production_profile": str(PRODUCTION_PROFILE_PATH.relative_to(ROOT)),
         "support_envelope": {
             "architecture": "amd64",
             "provider": support["envelope"]["provider"],
@@ -116,7 +123,7 @@ def main() -> int:
 
     print(f"OVERALL {status}")
     print("DECISION CONSTRAINED_ACCEPTED")
-    print("DEPLOYMENT PROMOTION_PENDING")
+    print("DEPLOYMENT ENABLED_CONSTRAINED")
     print(f"Evidence: {result_path.relative_to(ROOT)}")
     return 0 if status == "PASS" else 1
 

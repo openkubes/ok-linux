@@ -1,7 +1,7 @@
 # OK-125 Flatcar production-adoption evidence plan
 
-**Status:** executed decision plan; G1–G3 passed, G4 is out of the amd64-only
-envelope, and G5 is constrained-accepted
+**Status:** executed; G1–G3 passed, G4 is out of the amd64-only envelope, G5 is
+constrained-accepted, and the exact ordinary lifecycle is promoted
 
 **Ticket:** [OK-125](https://kubernauts.atlassian.net/browse/OK-125)
 
@@ -14,8 +14,9 @@ create-only to `ok-images/flatcar-stable-4593-2-4-amd64-kubevirt` on 2026-07-29.
 G1, G2, and G3 subsequently passed on the disposable KubeVirt runtime and are
 recorded in `runtime-acceptance-record.md`. On 2026-07-30, ADR-009 excluded
 ARM64 from the accepted envelope (`G4: NOT_APPLICABLE`) and constrained-accepted
-G5. The candidate remains non-deployable until a reviewed ordinary-lifecycle
-promotion enforces that envelope.
+G5. The historical candidate remains non-deployable. The reviewed promotion
+record enables only `profiles/flatcar-kubevirt/profile.yaml` through an
+ok-cluster resolver that enforces the exact envelope.
 
 ## Decision boundary
 
@@ -36,9 +37,9 @@ This work MUST NOT:
 - claim a runtime or architecture gate as passed from static configuration
   alone.
 
-The G5 decision does not itself enable production deployment. Flatcar remains
-absent from the ordinary lifecycle until a reviewed promotion enforces the
-exact ADR-009 envelope.
+The G5 decision did not itself enable production deployment. The subsequent
+promotion enables only the exact ADR-009 profile; attempts to widen its
+architecture, provider, versions, topology, identity, or lifecycle fail closed.
 
 ## Ownership and separation
 
@@ -364,9 +365,10 @@ records the absent upstream KubeVirt release tests, the observed 17-second
 single-control-plane API switchover, lifecycle/recovery boundaries, exclusions,
 and component-level revalidation triggers.
 
-The candidate status may record the accepted decision, but `deployable` remains
-false and the ordinary `ok-cluster` type allowlist remains closed until a
-separate reviewed promotion implements the exact envelope.
+The historical candidate remains `deployable: false`. The reviewed promotion
+creates a separate `deployable: true` production profile and opens the ordinary
+`ok-cluster` type allowlist only through a resolver that enforces the exact
+envelope.
 
 ## Shared-contract and Talos regression gates
 
@@ -458,7 +460,7 @@ runtime `PASS`.
 6. Record G5 as `CONSTRAINED_ACCEPTED` in ADR-009.
 7. Update OK-125 with linked commits, PRs, curated evidence, cleanup result, and
    the final disposition; promote the ordinary lifecycle only through an
-   explicit reviewed change.
+   explicit reviewed, fail-closed profile resolver.
 
 No production-profile code or live controller change precedes review of this
 plan.

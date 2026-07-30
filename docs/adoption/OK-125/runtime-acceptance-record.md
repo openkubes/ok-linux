@@ -1,8 +1,8 @@
 # OK-125 amd64 KubeVirt runtime acceptance record
 
 **Status:** PASS for G1, G2, and G3; G4 is explicitly out of the amd64-only
-support envelope; G5 is constrained-accepted; ordinary lifecycle promotion
-remains disabled
+support envelope; G5 is constrained-accepted; exact ordinary lifecycle
+promotion is enabled by a separate profile
 
 **Completed:** 2026-07-29T17:26:24Z
 
@@ -120,9 +120,9 @@ runtime-validated topology is one control-plane and one worker. Its observed
 17-second API switchover requires a maintenance window; uninterrupted API
 availability and unvalidated HA/scaled topologies are not claimed.
 
-G5 is an architecture decision, not an implicit deployment action. The
-ordinary `ok-cluster` lifecycle remains disabled until a reviewed promotion
-enforces this exact envelope.
+G5 was an architecture decision, not an implicit deployment action. The later
+promotion record enables a separate production profile only through a
+fail-closed consumer resolver that enforces this exact envelope.
 
 ## Cleanup and final gate state
 
@@ -140,6 +140,6 @@ Current gate state:
   (`amd64-only`; ARM64 excluded, not passed)
 - G5 Flatcar-on-KubeVirt support decision: `CONSTRAINED_ACCEPTED`
 
-The constrained amd64 architecture decision is accepted. The candidate remains
-non-deployable until the separate ordinary-lifecycle promotion is reviewed and
-enforces the ADR-009 support envelope.
+The constrained amd64 architecture decision is accepted. The historical
+candidate remains non-deployable; the separate
+`profiles/flatcar-kubevirt/profile.yaml` is the only promoted production input.

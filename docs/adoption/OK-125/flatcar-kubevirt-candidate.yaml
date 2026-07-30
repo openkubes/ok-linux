@@ -150,4 +150,10 @@ support_decision:
     - unvalidated-ha-or-scaled-topologies
     - unpinned-component-versions
     - ssh-or-imperative-guest-maintenance
-  ordinary_lifecycle_enabled: false
+  ordinary_lifecycle_enabled: true
+
+promotion:
+  status: ENABLED_CONSTRAINED
+  profile_ref: profiles/flatcar-kubevirt/profile.yaml
+  record_ref: docs/adoption/OK-125/promotion-record.md
+  historical_candidate_deployable: false
