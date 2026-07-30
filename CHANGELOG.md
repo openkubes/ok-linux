@@ -6,6 +6,15 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [Unreleased]
+
+### Changed
+
+- Bump the constrained Talos KubeVirt profile from v1.9.5 to v1.9.6 while
+  preserving schematic `ce4c980550dd…`, and pin the exact verified
+  `openstack-amd64.qcow2` digest and immutable Golden-Image identity for the
+  OK-130 replacement runtime.
+
 ## [v0.1.0] — 2026-06-29
 
 Initial release of ok-linux — the Kubernetes Host OS layer of OpenKubes.
