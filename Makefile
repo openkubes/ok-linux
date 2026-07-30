@@ -151,6 +151,37 @@ verify: check-profile ## Verify schematic ID matches current schematic.yaml
 		exit 1; \
 	fi
 
+# ── OK-130 Talos KubeVirt Golden Image ───────────────────────────────────────
+
+.PHONY: ok130-profile-test
+ok130-profile-test: ## Validate the pinned Talos KubeVirt artifact identity offline
+	@python3 scripts/adoption/OK-130/talos_golden_image.py --profile-test
+
+.PHONY: ok130-verify-artifact
+ok130-verify-artifact: ## Verify an acquired qcow2 against the reviewed profile pin
+	@test -n "$(ARTIFACT)" || (echo "ERROR: ARTIFACT is required" >&2; exit 2)
+	@python3 scripts/adoption/OK-130/talos_golden_image.py \
+		--verify-artifact "$(ARTIFACT)"
+
+.PHONY: ok130-publication-preflight
+ok130-publication-preflight: ## Read-only Talos Golden-Image publication preflight
+	@test -n "$(ARTIFACT)" || (echo "ERROR: ARTIFACT is required" >&2; exit 2)
+	@test -n "$(OK130_KUBECONFIG)" || (echo "ERROR: OK130_KUBECONFIG is required" >&2; exit 2)
+	@python3 scripts/adoption/OK-130/talos_golden_image.py \
+		--preflight \
+		--artifact "$(ARTIFACT)" \
+		--kubeconfig "$(OK130_KUBECONFIG)"
+
+.PHONY: ok130-publish-kubevirt
+ok130-publish-kubevirt: ## Create/upload the Talos Golden PVC once (OK130_APPLY=yes)
+	@test -n "$(ARTIFACT)" || (echo "ERROR: ARTIFACT is required" >&2; exit 2)
+	@test -n "$(OK130_KUBECONFIG)" || (echo "ERROR: OK130_KUBECONFIG is required" >&2; exit 2)
+	@OK130_APPLY="$(OK130_APPLY)" \
+		python3 scripts/adoption/OK-130/talos_golden_image.py \
+		--publish \
+		--artifact "$(ARTIFACT)" \
+		--kubeconfig "$(OK130_KUBECONFIG)"
+
 # ── help ──────────────────────────────────────────────────────────────────────
 
 .PHONY: help
