@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[3]
 PROFILE_PATH = ROOT / "profiles" / "kubevirt" / "profile.yaml"
 EVIDENCE_DIR = ROOT / "docs" / "adoption" / "OK-130" / ".evidence"
 EXPECTED = {
-    "version": "v1.9.5",
+    "version": "v1.9.6",
     "schematic_id": (
         "ce4c980550dd2ab1b17bbf2b08801c7eb59418eafe8f279833297925d67c7515"
     ),
@@ -29,15 +29,15 @@ EXPECTED = {
     "platform": "openstack",
     "format": "qcow2",
     "filename": "openstack-amd64.qcow2",
-    "size_bytes": 98844672,
+    "size_bytes": 98861056,
     "sha256": (
-        "9bb07c3a585745dd888f6f30f3c5df9c69bf6752171a3058f84ad2ed11dec4f7"
+        "461d72d30750b9e18cf0656239e0274764b1e391bde5bbc41084a887b8a55ed5"
     ),
     "identity": (
-        "sha256:62a75f2e872a386ee70fe27158b6e235515d7c0a73f28ce8d95a8547236f1495"
+        "sha256:7f5dd4276432f522727a50e604538b6befc0cac51ee2b90d4b1ccbfcac774a2d"
     ),
     "namespace": "ok-images",
-    "claim": "talos-v1-9-5-ce4c980550dd-9bb07c3a5857-amd64",
+    "claim": "talos-v1-9-6-ce4c980550dd-461d72d30750-amd64",
     "storage_class": "ok-storage-block",
     "capacity": "2Gi",
 }

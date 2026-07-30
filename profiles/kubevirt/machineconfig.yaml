@@ -11,7 +11,7 @@
 # This file is the single source of truth for these values. Do not
 # duplicate them as hardcoded defaults in ok-cluster or any other consumer.
 
-talos_version: v1.9.5
+talos_version: v1.9.6
 
 install:
   disk: /dev/vda          # virtio block device in KubeVirt VMs

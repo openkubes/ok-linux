@@ -22,9 +22,9 @@ This is the primary profile used by [ok-cluster](https://github.com/openkubes/ok
 
 ```yaml
 talos:
-  version: v1.9.5
+  version: v1.9.6
   schematic_id: ce4c980550dd2ab1b17bbf2b08801c7eb59418eafe8f279833297925d67c7515
-  image: factory.talos.dev/installer/ce4c980550dd2ab1b17bbf2b08801c7eb59418eafe8f279833297925d67c7515:v1.9.5
+  image: factory.talos.dev/installer/ce4c980550dd2ab1b17bbf2b08801c7eb59418eafe8f279833297925d67c7515:v1.9.6
 
 kernel_args:
   - console=ttyS0    # Required for QEMU serial console
@@ -51,7 +51,8 @@ customization:
     officialExtensions: []
 ```
 
-No extensions are active in the base kubevirt profile. The base Talos image is sufficient for KubeVirt VMs.
+The profile includes only `siderolabs/qemu-guest-agent`, matching the existing
+reviewed schematic. The v1.9.6 replacement changes no schematic semantics.
 
 ### Sovereign KubeVirt boot image
 
@@ -113,7 +114,7 @@ spec:
               volumes:
                 - name: containervolume
                   containerDisk:
-                    image: factory.talos.dev/installer/ce4c980550dd2ab1b17bbf2b08801c7eb59418eafe8f279833297925d67c7515:v1.9.5
+                    image: factory.talos.dev/installer/ce4c980550dd2ab1b17bbf2b08801c7eb59418eafe8f279833297925d67c7515:v1.9.6
 ```
 
 ---

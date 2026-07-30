@@ -9,17 +9,17 @@ contract semantics and Flatcar-specific profile semantics are unchanged.
 
 ## Pinned source
 
-- Talos: `v1.9.5`
+- Talos: `v1.9.6` (replacement target from `v1.9.5`)
 - schematic:
   `ce4c980550dd2ab1b17bbf2b08801c7eb59418eafe8f279833297925d67c7515`
 - architecture: `amd64`
 - asset: `openstack-amd64.qcow2`
-- bytes: `98844672`
+- bytes: `98861056`
 - SHA-256:
-  `9bb07c3a585745dd888f6f30f3c5df9c69bf6752171a3058f84ad2ed11dec4f7`
+  `461d72d30750b9e18cf0656239e0274764b1e391bde5bbc41084a887b8a55ed5`
 - identity:
-  `sha256:62a75f2e872a386ee70fe27158b6e235515d7c0a73f28ce8d95a8547236f1495`
-- PVC: `ok-images/talos-v1-9-5-ce4c980550dd-9bb07c3a5857-amd64`
+  `sha256:7f5dd4276432f522727a50e604538b6befc0cac51ee2b90d4b1ccbfcac774a2d`
+- PVC: `ok-images/talos-v1-9-6-ce4c980550dd-461d72d30750-amd64`
 
 The identity is SHA-256 over:
 
@@ -53,9 +53,10 @@ stage so an operator can inspect it explicitly.
 
 ## Runtime acceptance
 
-Runtime work is not authorized by the implementation GO. When separately
-approved, record the cold acquisition/verification/upload intervals, PVC UID
-and CDI phase; then provision two disposable 1+1 Talos clusters from the same
-PVC and prove that the second warm run performs no public image import.
-Cleanup must remove consumer clones and clone RBAC while preserving the
-Golden PVC UID and digest.
+When separately approved, record the cold acquisition/verification/upload
+intervals, PVC UID and CDI phase; then provision a disposable 1+1 Talos
+cluster from the previous `v1.9.5` identity and converge it to this `v1.9.6`
+identity through the existing replacement/blue-green behavior. Prove that
+old Nodes remain until their replacements are Ready, no public image import
+occurs, and cleanup removes consumer clones and clone RBAC while preserving
+both Golden PVC UIDs and digests.
