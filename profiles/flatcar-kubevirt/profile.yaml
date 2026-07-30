@@ -1,0 +1,76 @@
+apiVersion: ok-linux.openkubes.io/v1alpha1
+kind: OSImplementationProfile
+metadata:
+  name: flatcar-kubevirt
+  status: production-constrained
+  deployable: true
+
+contract_ref: ADR-Platform-016
+decision_ref: docs/adr/ADR-009-flatcar-kubevirt-constrained-support.md
+evidence_ref: docs/adoption/OK-125/runtime-acceptance-record.md
+
+implementation:
+  distribution: flatcar
+  channel: stable
+  version: 4593.2.4
+  architecture: amd64
+  provider: kubevirt
+
+artifacts:
+  boot_image:
+    file: flatcar-4593.2.4-kubernetes-v1.34.1-amd64.qcow2
+    digest: sha256:49b72cf26d27d4747d6252c64582f17fdbd7d629993beebbcf997794333a978a
+    composition_digest: sha256:7138a08b5180807cffbde6b765753bbf8398842bdcb837d2918e5eb2dd9cb513
+    runtime_distribution:
+      type: platform-owned-pvc
+      namespace: ok-images
+      claim: flatcar-stable-4593-2-4-amd64-kubevirt
+      published: true
+      publication_record: docs/adoption/OK-125/kubevirt-publication-record.md
+  kubernetes_payload:
+    version: v1.34.1
+    digest: sha256:46143b0f7abce264e61ea68e890efa18136a5d29bd98d5a52b97c24851025b31
+    delivery: platform-owned-golden-image
+
+bootstrap:
+  format: ignition
+  dynamic_data_authority: cabpk-runtime-secret
+  provider_transport: capk-config-drive-secret-reference
+  virtual_machine_bootstrap_check: none
+  authorized_keys_allowed: false
+  inline_secret_values_allowed: false
+
+lifecycle:
+  provisioning_authority: butane-ignition
+  day2_os_change: node-replacement-from-versioned-input
+  imperative_guest_mutation_allowed: false
+  ssh_lifecycle_authority: false
+  in_place_update_authority: false
+
+identity:
+  algorithm: sha256
+  digest: sha256:afd862491620adbaeb3c25aa82ae89a3bd748ae5976cf66fbf9613a732ba35bb
+  profile_revision: 1
+
+support_envelope:
+  decision: constrained
+  architecture: amd64
+  provider: kubevirt
+  flatcar_channel: stable
+  flatcar_version: 4593.2.4
+  kubernetes_version: v1.34.1
+  capi_version: v1.13.3
+  capk_version: v0.11.2
+  kubevirt_version: v1.8.1
+  cilium_version: 1.19.6
+  runtime_validated_topology:
+    control_plane_replicas: 1
+    worker_replicas: 1
+  continuous_control_plane_api_slo: false
+  exclusions:
+    - arm64
+    - baremetal-and-edge
+    - providers-other-than-kubevirt
+    - unvalidated-ha-or-scaled-topologies
+    - unpinned-component-versions
+    - ssh-or-imperative-guest-maintenance

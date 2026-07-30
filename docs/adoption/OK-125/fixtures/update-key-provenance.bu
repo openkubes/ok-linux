@@ -1,0 +1,23 @@
+variant: flatcar
+version: 1.0.0
+systemd:
+  units:
+    - name: ok125-update-key-provenance.service
+      enabled: true
+      contents: |
+        [Unit]
+        Description=Emit the Flatcar update payload public key over serial
+        After=multi-user.target
+
+        [Service]
+        Type=oneshot
+        StandardOutput=tty
+        StandardError=tty
+        TTYPath=/dev/ttyS0
+        ExecStart=/usr/bin/echo OK125_UPDATE_KEY_BEGIN
+        ExecStart=/usr/bin/cat /usr/share/update_engine/update-payload-key.pub.pem
+        ExecStart=/usr/bin/echo OK125_UPDATE_KEY_END
+        ExecStart=/usr/bin/systemctl poweroff
+
+        [Install]
+        WantedBy=multi-user.target

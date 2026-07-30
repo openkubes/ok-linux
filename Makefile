@@ -214,4 +214,48 @@ ok97-runtime-update: ok97-tools ok97-update-tools ## Exercise atomic update and 
 ok97-runtime-update-kubevirt: ok97-tools ok97-update-tools ## Exercise update/rollback on KubeVirt
 	@scripts/spikes/OK-97/run-kubevirt-update.sh
 
+# ── OK-125 Flatcar adoption gates (promotion remains fail-closed) ───────────
+
+.PHONY: ok125-static
+ok125-static: ## Validate the gated OK-125 Flatcar candidate offline
+	@OK125_RESULT=docs/adoption/OK-125/.evidence/static.json \
+		python3 scripts/adoption/OK-125/validate.py
+
+.PHONY: ok125-evidence
+ok125-evidence: ok125-static ## Aggregate curated gates and decision without promotion
+	@python3 scripts/adoption/OK-125/aggregate.py
+
+.PHONY: ok125-update-key
+ok125-update-key: ok97-tools ok97-runtime-tools ## Extract Flatcar update key from the signed image
+	@scripts/adoption/OK-125/extract-update-key.sh
+
+.PHONY: ok125-tools
+ok125-tools: ## Install checksum-pinned artifact verification tools
+	@scripts/adoption/OK-125/install-cosign.sh
+
+.PHONY: ok125-artifacts
+ok125-artifacts: ## Verify signed Flatcar/Kubernetes inputs (ARCH=amd64|arm64)
+	@if [ "$(ARCH)" != "amd64" ] && [ "$(ARCH)" != "arm64" ]; then \
+		echo "ERROR: set ARCH=amd64 or ARCH=arm64" >&2; \
+		exit 2; \
+	fi
+	@$(MAKE) --no-print-directory ok125-tools
+	@python3 scripts/adoption/OK-125/verify_artifacts.py --arch "$(ARCH)"
+
+.PHONY: ok125-golden-image
+ok125-golden-image: ## Build the reproducible amd64 Flatcar/Kubernetes image (Linux root)
+	@python3 scripts/adoption/OK-125/build_golden_image.py
+
+.PHONY: ok125-golden-qemu
+ok125-golden-qemu: ok97-tools ## Boot and verify the golden image without network/SSH
+	@scripts/adoption/OK-125/run_golden_qemu.sh
+
+.PHONY: ok125-publication-preflight
+ok125-publication-preflight: ## Validate KubeVirt publication inputs without cluster contact
+	@python3 scripts/adoption/OK-125/publication_preflight.py
+
+.PHONY: ok125-publish-kubevirt
+ok125-publish-kubevirt: ## Create/upload the KubeVirt golden PVC once (requires OK125_APPLY=yes)
+	@python3 scripts/adoption/OK-125/publish_kubevirt.py
+
 .DEFAULT_GOAL := help

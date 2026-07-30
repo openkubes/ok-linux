@@ -1,0 +1,159 @@
+apiVersion: ok-linux.openkubes.io/v1alpha1
+kind: OSImplementationProfileCandidate
+metadata:
+  name: flatcar-kubevirt-adoption
+  status: constrained-approved
+  deployable: false
+  promotion_eligible: true
+
+# The shared guarantees remain defined exclusively by ADR-Platform-016.
+# Everything below this reference is implementation/profile evidence.
+contract_ref: ADR-Platform-016
+
+implementation:
+  distribution: flatcar
+  channel: stable
+  version: 4593.2.4
+  architecture: amd64
+  provider: kubevirt
+
+artifacts:
+  boot_image:
+    file: flatcar-4593.2.4-kubernetes-v1.34.1-amd64.qcow2
+    digest: sha256:49b72cf26d27d4747d6252c64582f17fdbd7d629993beebbcf997794333a978a
+    composition_digest: sha256:7138a08b5180807cffbde6b765753bbf8398842bdcb837d2918e5eb2dd9cb513
+    build_evidence: docs/adoption/OK-125/.evidence/golden-image-amd64.json
+    offline_boot_evidence: docs/adoption/OK-125/.evidence/golden-qemu/result.json
+    base_boot_image:
+      file: flatcar_production_kubevirt_image.qcow2
+      digest: sha256:6ed6c46d843c8d2a56b2213edf6888e8a65984a92bd06f15e2cec0880a834704
+      signature_evidence: docs/spikes/OK-97/kubevirt-runtime-acceptance-record.md
+    runtime_distribution:
+      type: platform-owned-pvc
+      namespace: ok-images
+      claim: flatcar-stable-4593-2-4-amd64-kubevirt
+      published: true
+      publication_record: docs/adoption/OK-125/kubevirt-publication-record.md
+  kubernetes_payload:
+    version: v1.34.1
+    digest: sha256:46143b0f7abce264e61ea68e890efa18136a5d29bd98d5a52b97c24851025b31
+    verification: cosign-keyless-binaries
+    delivery: platform-owned-golden-image
+    golden_image_digest: sha256:49b72cf26d27d4747d6252c64582f17fdbd7d629993beebbcf997794333a978a
+    composition_digest: sha256:7138a08b5180807cffbde6b765753bbf8398842bdcb837d2918e5eb2dd9cb513
+    published: true
+    publication_record: docs/adoption/OK-125/kubevirt-publication-record.md
+
+bootstrap:
+  format: ignition
+  dynamic_data_authority: cabpk-runtime-secret
+  provider_transport: capk-config-drive-secret-reference
+  virtual_machine_bootstrap_check: none
+  authorized_keys_allowed: false
+  inline_secret_values_allowed: false
+
+lifecycle:
+  provisioning_authority: butane-ignition
+  day2_os_change: node-replacement-from-versioned-input
+  imperative_guest_mutation_allowed: false
+  ssh_lifecycle_authority: false
+
+upstream_basis:
+  capk_version: v0.11.2
+  flatcar_template: cluster-template-lb-flatcar.yaml
+  flatcar_template_digest: sha256:cc11e9caa0e9ba6284f7f1b47b612d8c52a5bb9a14e66a642a1bfa4719ebae13
+  deviations:
+    - no SSH bootstrap check or authorized key
+    - platform-owned PVC instead of a public container image
+    - ordinary lifecycle remains disabled until a reviewed promotion enforces the constrained support envelope
+
+identity:
+  algorithm: sha256
+  digest: sha256:afd862491620adbaeb3c25aa82ae89a3bd748ae5976cf66fbf9613a732ba35bb
+  inputs:
+    - contract_ref
+    - distribution
+    - channel
+    - version
+    - architecture
+    - provider
+    - boot_image_digest
+    - bootstrap_format
+    - kubernetes_version
+    - kubernetes_payload_digest
+
+# G2 uses non-deployable profile revisions over the same verified image. The
+# identity derivation remains owned here; CAPI rollout/failure mechanics remain
+# provider-specific implementation in ok-cluster.
+g2_replacement_candidates:
+  status: test-only
+  deployable: false
+  identity_inputs:
+    - base_identity
+    - profile_revision
+  baseline:
+    profile_revision: 1
+    identity: sha256:afd862491620adbaeb3c25aa82ae89a3bd748ae5976cf66fbf9613a732ba35bb
+  healthy:
+    profile_revision: 2
+    semantic_delta: report-declared-os-identity-on-node
+    identity: sha256:6030632e0a7ce2972566b0b49d4e6bdad1780cd5b714c5635df9c51cd6f8866e
+  deliberately_unhealthy:
+    profile_revision: 3
+    semantic_delta: test-only-unhealthy-replacement
+    identity: sha256:fd0981887afe2af5b3b7acfeac39de71a2029d57811982c4d52fd2a7bf8630ff
+
+runtime_evidence:
+  acceptance_record: docs/adoption/OK-125/runtime-acceptance-record.md
+  completed_at: "2026-07-29T17:26:24Z"
+  ok_cluster_g1_g3_commit: 615feb304d576a0cc05edb2adcc4418ba5527474
+  ok_cluster_g2_commit: 74267236cb5752bb7e1f521b3a5eab3c95d1e49b
+  cleanup_status: PASS
+
+runtime_gates:
+  G1_kubernetes_node_ready: PASS
+  G2_day2_node_replacement: PASS
+  G3_provider_scoped_bootstrap_secret: PASS
+  G4_arm64_boot_update_rollback: NOT_APPLICABLE
+  G5_flatcar_kubevirt_support_decision: CONSTRAINED_ACCEPTED
+
+support_decision:
+  outcome: constrained
+  decision_ref: docs/adr/ADR-009-flatcar-kubevirt-constrained-support.md
+  decided_at: "2026-07-30"
+  upstream_support_class: community-support-no-kubevirt-release-tests
+  operational_risk_owner:
+    organization: Kubernauts / OpenKubes Platform Engineering
+    accountable: Arash Kaffamanesh
+  envelope:
+    flatcar_channel: stable
+    flatcar_version: 4593.2.4
+    architectures:
+      - amd64
+    provider: kubevirt
+    kubernetes_versions:
+      - v1.34.1
+    capi_version: v1.13.3
+    capk_version: v0.11.2
+    kubevirt_version: v1.8.1
+    cilium_version: 1.19.6
+    runtime_validated_topology: one-control-plane-one-worker
+    continuous_control_plane_api_slo: false
+  lifecycle:
+    os_change: immutable-identity-bound-node-replacement
+    failed_replacement: revert-declared-template-references
+    in_place_update_authority: false
+  exclusions:
+    - arm64
+    - baremetal-and-edge
+    - providers-other-than-kubevirt
+    - unvalidated-ha-or-scaled-topologies
+    - unpinned-component-versions
+    - ssh-or-imperative-guest-maintenance
+  ordinary_lifecycle_enabled: true
+
+promotion:
+  status: ENABLED_CONSTRAINED
+  profile_ref: profiles/flatcar-kubevirt/profile.yaml
+  record_ref: docs/adoption/OK-125/promotion-record.md
+  historical_candidate_deployable: false

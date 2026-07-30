@@ -1,0 +1,73 @@
+apiVersion: ok-linux.openkubes.io/v1alpha1
+kind: KubeVirtImagePublicationBoundary
+metadata:
+  name: flatcar-kubevirt-4593-2-4-amd64
+  ticket: OK-125
+  status: published
+  publication_record: docs/adoption/OK-125/kubevirt-publication-record.md
+
+source:
+  architecture: amd64
+  required_artifact_evidence: artifacts-amd64.json
+  required_artifact_evidence_status: PASS
+  required_golden_image_evidence: golden-image-amd64.json
+  required_golden_image_evidence_status: PASS
+  required_offline_boot_evidence: golden-qemu/result.json
+  required_offline_boot_evidence_status: PASS
+  required_payload_delivery: platform-owned-golden-image
+  golden_image_sha256: 49b72cf26d27d4747d6252c64582f17fdbd7d629993beebbcf997794333a978a
+  composition_digest: sha256:7138a08b5180807cffbde6b765753bbf8398842bdcb837d2918e5eb2dd9cb513
+  required_components:
+    - verified Flatcar KubeVirt boot image
+    - verified Kubernetes kubeadm binary
+    - verified Kubernetes kubelet binary
+    - verified Kubernetes kubectl binary
+  precondition: clean golden-image build and offline KubeVirt boot evidence must match the publication source commit
+
+target:
+  provider: kubevirt
+  namespace: ok-images
+  persistent_volume_claim: flatcar-stable-4593-2-4-amd64-kubevirt
+  ownership_label: ok-linux.openkubes.io/ticket=OK-125
+  storage_class: ok-storage-block
+  capacity: 15Gi
+  volume_mode: Filesystem
+  access_mode: ReadWriteOnce
+
+storage_contract:
+  provisioner: driver.longhorn.io
+  reclaim_policy: Retain
+  volume_binding_mode: Immediate
+
+upload_proxy:
+  namespace: cdi
+  service: cdi-uploadproxy
+  port: 443
+
+tooling:
+  kubernetes_server_version: v1.35.5+rke2r1
+  cdi_version: v1.65.0
+  virtctl_version: v1.8.1
+
+observed_publication:
+  source_commit: ffcd8af60e7fe7370265522534cee68bfab7d009
+  completed_at: "2026-07-29T13:15:16Z"
+  namespace_uid: e16c2481-ad2e-494e-9106-8eddbaabfc5d
+  persistent_volume_claim_uid: 8e2a4094-3ef1-437f-b4e1-b9b2fb511119
+  persistent_volume_claim_phase: Bound
+  cdi_upload_phase: Succeeded
+  overwrite_attempted: false
+  delete_attempted: false
+
+guards:
+  explicit_kubeconfig_required: true
+  explicit_apply_confirmation: OK125_APPLY=yes
+  clean_source_commit_required: true
+  create_only: true
+  namespace_must_be_absent: true
+  persistent_volume_claim_must_be_absent: true
+  overwrite_allowed: false
+  delete_allowed: false
+  partial_failure_cleanup: manual-review-no-automatic-delete
+  current_context_fallback_allowed: false
+  cluster_mutation_implemented: true

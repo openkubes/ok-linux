@@ -5,7 +5,7 @@
 **Maintainer:** Kubernauts / OpenKubes  
 **Repository:** [github.com/openkubes/ok-linux](https://github.com/openkubes/ok-linux)  
 **Jira Epic:** [OK-37](https://kubernauts.atlassian.net/browse/OK-37)  
-**Last updated:** 2026-07-01
+**Last updated:** 2026-07-30
 
 ---
 
@@ -56,6 +56,7 @@ ok-linux is the **Kubernetes Host OS layer** of [OpenKubes](https://github.com/o
 
 It provides:
 - **Talos Linux profiles** — declarative OS configurations per target environment
+- **A constrained Flatcar profile** — only the ADR-009 amd64/KubeVirt envelope
 - **Image Factory schematics** — reproducible Talos image definitions submitted to `factory.talos.dev`
 - **MachineConfig presets** — default kubelet, network, time, and security settings per profile
 - **Curated extensions** — governed Talos extensions for GPU, storage, and virtualisation
@@ -64,7 +65,10 @@ It provides:
 
 ok-linux is **not** a general-purpose Linux distribution. It does not build a custom kernel, manage package repositories, or define a container runtime. These responsibilities belong to Talos Linux upstream.
 
-ok-linux is a **distribution layer** on top of Talos Linux — not a fork. See [DEC-008](#dec-008-ok-linux-is-a-distribution-layer-not-a-fork).
+ok-linux is a **distribution layer** on top of Talos Linux — not a fork. See
+[DEC-008](#dec-008-ok-linux-is-a-distribution-layer-not-a-fork). Talos remains
+the default. ADR-009 permits one separately validated Flatcar implementation
+profile without changing Talos behavior or the shared OS contract.
 
 ### Positioning within OpenKubes
 
@@ -139,9 +143,9 @@ ok-linux is developed in three phases of increasing complexity:
 
 **The key insight:** Profiles and schematics are declarative — they require no ongoing maintenance once defined. Extensions are software — they require security updates, upstream tracking, and compatibility testing. This is why extensions come last.
 
-### Three core artifacts per profile
+### Three core artifacts per Talos profile
 
-Each profile consists of three equal artifacts:
+Each Talos profile consists of three equal artifacts:
 
 ```
 profiles/<name>/
@@ -162,6 +166,7 @@ These three artifacts are equally important:
 ok-linux/
 ├── profiles/
 │   ├── kubevirt/          ✅ stable
+│   ├── flatcar-kubevirt/  ✅ constrained (ADR-009)
 │   ├── baremetal/         🚧 in progress
 │   ├── edge/              📋 draft
 │   └── gpu/               📋 planned (first-class profile)
@@ -201,7 +206,10 @@ This table is load-bearing. When a new feature is proposed, the first question i
 
 ### Purpose
 
-A profile is a declarative, versioned description of a Talos Linux configuration for a specific node type or deployment environment.
+A profile is a declarative, versioned description of an OS implementation for
+a specific node type or deployment environment. The schema below is the Talos
+schema. The optional Flatcar schema is isolated in
+`profiles/flatcar-kubevirt/profile.yaml` and constrained by ADR-009.
 
 ### Profile schema
 
@@ -240,6 +248,7 @@ Profile names are lowercase, hyphen-separated, and describe the **target environ
 | Profile | Target environment | Status |
 |---|---|---|
 | `kubevirt` | Talos VMs under KubeVirt (QEMU/KVM) | ✅ stable |
+| `flatcar-kubevirt` | Flatcar amd64 VMs under KubeVirt | ✅ constrained |
 | `baremetal` | Physical servers (Hetzner AX/EX or compatible) | 🚧 in progress |
 | `edge` | Single-node, IoT, ROS2, air-gapped | 📋 draft |
 | `gpu` | GPU-accelerated nodes (RTX 4000 Ada, first-class) | 📋 planned |
@@ -462,6 +471,7 @@ Significant architectural decisions are documented as Architecture Decision Reco
 | [ADR-006](adr/ADR-006-extensions-phase-3.md) | Extensions come after Phase 2 | Accepted |
 | [ADR-007](adr/ADR-007-archive-naming.md) | archive/ instead of _archive/ | Accepted |
 | [ADR-008](adr/ADR-008-distribution-layer-not-fork.md) | ok-linux is a Distribution Layer, not a Fork | Accepted |
+| [ADR-009](adr/ADR-009-flatcar-kubevirt-constrained-support.md) | Flatcar on KubeVirt is accepted only inside a pinned amd64 support envelope | Accepted |
 
 ---
 
