@@ -51,7 +51,7 @@ identity:
   algorithm: sha256
   digest: sha256:afd862491620adbaeb3c25aa82ae89a3bd748ae5976cf66fbf9613a732ba35bb
   # Revisions 2 and 3 were consumed by the OK-125 replacement evidence.
-  profile_revision: 4
+  profile_revision: 5
 
 support_envelope:
   decision: constrained
@@ -66,6 +66,7 @@ support_envelope:
   cilium_version: 1.19.6
   clone_target:
     storage_class: ok-storage-block
+    boot_disk_capacity: 50Gi
     provisioner: driver.longhorn.io
     access_mode: ReadWriteOnce
     volume_mode: Filesystem
