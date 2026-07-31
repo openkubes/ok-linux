@@ -176,6 +176,29 @@ def validate_profile(profile: dict) -> dict:
         raise GoldenImageError("Golden PVC access mode must be ReadWriteOnce")
     if golden.get("volume_mode") != "Filesystem":
         raise GoldenImageError("Golden PVC volume mode must be Filesystem")
+    if profile.get("demo_profiles") != {
+        "gpu-single-replica": {
+            "lifecycle": "demonstration-only",
+            "high_availability": False,
+            "node_selector": "ok-gpu",
+            "clone_target": {
+                "storage_class": "ok-storage-block-gpu-test",
+                "boot_disk_capacity": "50Gi",
+                "provisioner": "driver.longhorn.io",
+                "replica_count": 1,
+                "node_tag": "openkubes-gpu-demo",
+                "access_mode": "ReadWriteOnce",
+                "volume_mode": "Filesystem",
+                "reclaim_policy": "Delete",
+                "volume_binding_mode": "Immediate",
+                "allow_volume_expansion": True,
+                "kubevirt_feature_gates": ["ExpandDisks"],
+            },
+        }
+    }:
+        raise GoldenImageError(
+            "GPU demo profile must remain exact, non-HA, and ok-gpu-bound"
+        )
     computed = "sha256:" + hashlib.sha256(
         identity_material(profile).encode()
     ).hexdigest()

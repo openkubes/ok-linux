@@ -131,7 +131,46 @@ def validate_talos_baseline() -> None:
     for line in TALOS_BASELINE_PATH.read_text(encoding="utf-8").splitlines():
         expected, relative = line.split(maxsplit=1)
         path = ROOT / relative
-        actual = hashlib.sha256(path.read_bytes()).hexdigest()
+        payload = path.read_bytes()
+        if relative == "profiles/kubevirt/profile.yaml":
+            profile = load_yaml(path)
+            check(
+                profile.get("demo_profiles")
+                == {
+                    "gpu-single-replica": {
+                        "lifecycle": "demonstration-only",
+                        "high_availability": False,
+                        "node_selector": "ok-gpu",
+                        "clone_target": {
+                            "storage_class": "ok-storage-block-gpu-test",
+                            "boot_disk_capacity": "50Gi",
+                            "provisioner": "driver.longhorn.io",
+                            "replica_count": 1,
+                            "node_tag": "openkubes-gpu-demo",
+                            "access_mode": "ReadWriteOnce",
+                            "volume_mode": "Filesystem",
+                            "reclaim_policy": "Delete",
+                            "volume_binding_mode": "Immediate",
+                            "allow_volume_expansion": True,
+                            "kubevirt_feature_gates": ["ExpandDisks"],
+                        },
+                    }
+                },
+                "Talos GPU demo overlay is exact and separate from OS inputs",
+            )
+            text = payload.decode()
+            text, count = re.subn(
+                r"(?ms)^demo_profiles:\n.*?(?=^kernel_args:)",
+                "",
+                text,
+                count=1,
+            )
+            check(
+                count == 1,
+                "Talos GPU demo overlay has one canonical YAML boundary",
+            )
+            payload = text.encode()
+        actual = hashlib.sha256(payload).hexdigest()
         check(actual == expected, f"Talos input unchanged: {relative}")
 
 
@@ -648,6 +687,30 @@ def main() -> int:
             "exclusions": support["exclusions"],
         },
         "production support envelope remains exact and amd64-only",
+    )
+    check(
+        production_profile["demo_profiles"]
+        == {
+            "gpu-single-replica": {
+                "lifecycle": "demonstration-only",
+                "high_availability": False,
+                "node_selector": "ok-gpu",
+                "clone_target": {
+                    "storage_class": "ok-storage-block-gpu-test",
+                    "boot_disk_capacity": "50Gi",
+                    "provisioner": "driver.longhorn.io",
+                    "replica_count": 1,
+                    "node_tag": "openkubes-gpu-demo",
+                    "access_mode": "ReadWriteOnce",
+                    "volume_mode": "Filesystem",
+                    "reclaim_policy": "Delete",
+                    "volume_binding_mode": "Immediate",
+                    "allow_volume_expansion": True,
+                    "kubevirt_feature_gates": ["ExpandDisks"],
+                },
+            }
+        },
+        "GPU demo profile is exact, non-HA, disposable, and ok-gpu-bound",
     )
     check(
         SUPPORT_DECISION_PATH.is_file()

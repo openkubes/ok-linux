@@ -129,6 +129,12 @@ spec:
 
 ## Known constraints
 
+The optional `gpu-single-replica` profile is demonstration-only. It does not
+change the immutable Talos Golden Image or the ordinary two-replica
+`ok-storage-block` contract. Only cluster-owned clone volumes use
+`ok-storage-block-gpu-test`, and both KubeVirt VMs are pinned to `ok-gpu`.
+This mode has no storage high availability and is outside production support.
+
 - The OK-130 Golden-Image path is validated only for amd64 KubeVirt on
   `ok-infra` with `ok-storage-block`; this does not broaden other profile
   claims.
