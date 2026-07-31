@@ -612,7 +612,7 @@ def main() -> int:
         == {
             "algorithm": candidate["identity"]["algorithm"],
             "digest": candidate["identity"]["digest"],
-            "profile_revision": 4,
+            "profile_revision": 5,
         },
         "production profile preserves verified inputs with a new provider revision",
     )
@@ -631,6 +631,7 @@ def main() -> int:
             "cilium_version": "1.19.6",
             "clone_target": {
                 "storage_class": "ok-storage-block",
+                "boot_disk_capacity": "50Gi",
                 "provisioner": "driver.longhorn.io",
                 "access_mode": "ReadWriteOnce",
                 "volume_mode": "Filesystem",
