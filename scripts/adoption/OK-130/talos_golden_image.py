@@ -183,7 +183,7 @@ def validate_profile(profile: dict) -> dict:
             "node_selector": "ok-gpu",
             "clone_target": {
                 "storage_class": "ok-storage-block-gpu-test",
-                "boot_disk_capacity": "50Gi",
+                "boot_disk_capacity": "20Gi",
                 "provisioner": "driver.longhorn.io",
                 "replica_count": 1,
                 "node_tag": "openkubes-gpu-demo",

@@ -23,7 +23,7 @@ Capability Contract. Talos remains the default OpenKubes host OS.
 
 The optional `gpu-single-replica` demo profile is not a production support
 claim. It keeps the shared Golden Image on `ok-storage-block`, schedules the
-KubeVirt VMs on `ok-gpu`, and places disposable 50 GiB clone volumes on the
+KubeVirt VMs on `ok-gpu`, and places disposable 20 GiB clone volumes on the
 explicit one-replica `ok-storage-block-gpu-test` class. It must be selected
 explicitly and provides no storage high availability.
 
