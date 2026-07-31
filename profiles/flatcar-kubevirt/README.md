@@ -17,12 +17,17 @@ Capability Contract. Talos remains the default OpenKubes host OS.
 | CAPK | v0.11.2 |
 | KubeVirt | v1.8.1 |
 | Cilium | 1.19.6 |
+| Clone target | `ok-storage-block` / Longhorn, RWO filesystem |
+| Required KubeVirt feature gate | `ExpandDisks` |
 | Runtime-validated topology | one control-plane and one worker |
 
-`ok-cluster` must reject any attempted override outside this envelope. Provider
-transport, target storage, scheduling, and CAPI lifecycle mechanics remain
-owned by `ok-cluster`; this profile owns OS identity, verified artifacts,
-bootstrap semantics, and replacement-only lifecycle policy.
+`ok-cluster` must reject any attempted override outside this envelope. This
+profile owns the supported provider storage requirements; `ok-cluster` owns
+their KubeVirt/CDI implementation, scheduling, and CAPI lifecycle mechanics.
+The shared Golden Image remains unchanged and immutable. Profile revision 4
+binds newly rendered MachineTemplates and boot-volume names to the Longhorn
+clone-target contract; revisions 2 and 3 remain reserved by the historical
+OK-125 replacement evidence.
 
 ## Lifecycle
 
