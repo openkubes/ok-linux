@@ -612,9 +612,9 @@ def main() -> int:
         == {
             "algorithm": candidate["identity"]["algorithm"],
             "digest": candidate["identity"]["digest"],
-            "profile_revision": 1,
+            "profile_revision": 4,
         },
-        "production profile is an exact projection of verified candidate inputs",
+        "production profile preserves verified inputs with a new provider revision",
     )
     check(
         production_profile["support_envelope"]
@@ -629,6 +629,16 @@ def main() -> int:
             "capk_version": "v0.11.2",
             "kubevirt_version": "v1.8.1",
             "cilium_version": "1.19.6",
+            "clone_target": {
+                "storage_class": "ok-storage-block",
+                "provisioner": "driver.longhorn.io",
+                "access_mode": "ReadWriteOnce",
+                "volume_mode": "Filesystem",
+                "reclaim_policy": "Retain",
+                "volume_binding_mode": "Immediate",
+                "allow_volume_expansion": True,
+                "kubevirt_feature_gates": ["ExpandDisks"],
+            },
             "runtime_validated_topology": {
                 "control_plane_replicas": 1,
                 "worker_replicas": 1,

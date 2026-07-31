@@ -50,7 +50,8 @@ lifecycle:
 identity:
   algorithm: sha256
   digest: sha256:afd862491620adbaeb3c25aa82ae89a3bd748ae5976cf66fbf9613a732ba35bb
-  profile_revision: 1
+  # Revisions 2 and 3 were consumed by the OK-125 replacement evidence.
+  profile_revision: 4
 
 support_envelope:
   decision: constrained
@@ -63,6 +64,16 @@ support_envelope:
   capk_version: v0.11.2
   kubevirt_version: v1.8.1
   cilium_version: 1.19.6
+  clone_target:
+    storage_class: ok-storage-block
+    provisioner: driver.longhorn.io
+    access_mode: ReadWriteOnce
+    volume_mode: Filesystem
+    reclaim_policy: Retain
+    volume_binding_mode: Immediate
+    allow_volume_expansion: true
+    kubevirt_feature_gates:
+      - ExpandDisks
   runtime_validated_topology:
     control_plane_replicas: 1
     worker_replicas: 1
