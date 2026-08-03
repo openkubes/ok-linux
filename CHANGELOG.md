@@ -8,6 +8,20 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+---
+
+## [v0.2.0] — 2026-08-03
+
+### Added
+
+- Validated and promoted the constrained Flatcar KubeVirt profile, including
+  immutable artifact identity, replacement-based lifecycle, and acceptance
+  evidence across amd64 and arm64 provider envelopes.
+- Added Longhorn-backed Flatcar boot-clone semantics with an exact 50 GiB
+  constrained capacity and profile revision 5.
+- Added the verified Talos v1.9.6 Golden Image publication and replacement
+  contract for KubeVirt.
+
 ### Changed
 
 - Bump the constrained Talos KubeVirt profile from v1.9.5 to v1.9.6 while
@@ -59,5 +73,5 @@ Previous custom kernel/image approach moved to `archive/` (historical reference 
 
 ## Upcoming
 
-- `v0.2.0` — profiles/gpu/ (RTX 4000 Ada, first-class profile, OK-49)
+- GPU-specific profiles (RTX 4000 Ada, first-class profile, OK-49)
 - `v1.0.0` — stable profile set, dynamic schematic_id resolution in ok-cluster
