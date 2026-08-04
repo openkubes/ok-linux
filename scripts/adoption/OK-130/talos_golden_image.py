@@ -41,6 +41,49 @@ EXPECTED = {
     "storage_class": "ok-storage-block",
     "capacity": "2Gi",
 }
+EXPECTED_PROVIDER_PROFILES = {
+    "default": "ok-infra",
+    "profiles": {
+        name: {
+            "lifecycle": "production",
+            "node_selector": name,
+            "preserve_legacy_template_names": name == "ok-infra",
+            "clone_target": {
+                "storage_class": "ok-storage-block",
+                "provisioner": "driver.longhorn.io",
+                "replica_count": 2,
+                "access_mode": "ReadWriteOnce",
+                "volume_mode": "Filesystem",
+                "reclaim_policy": "Retain",
+                "volume_binding_mode": "Immediate",
+                "allow_volume_expansion": True,
+                "snapshot_class": "ok-storage-block-snapshot",
+                "snapshot_type": "snap",
+                "kubevirt_feature_gates": ["ExpandDisks"],
+            },
+        }
+        for name in ("ok-infra", "ok-gpu")
+    },
+}
+EXPECTED_PROVIDER_PROFILES["profiles"]["ok-gpu-single-replica"] = {
+    "lifecycle": "development-demo",
+    "node_selector": "ok-gpu",
+    "preserve_legacy_template_names": False,
+    "clone_target": {
+        "storage_class": "ok-storage-block-gpu-test",
+        "provisioner": "driver.longhorn.io",
+        "replica_count": 1,
+        "node_tag": "openkubes-gpu-demo",
+        "access_mode": "ReadWriteOnce",
+        "volume_mode": "Filesystem",
+        "reclaim_policy": "Delete",
+        "volume_binding_mode": "Immediate",
+        "allow_volume_expansion": True,
+        "snapshot_class": "ok-storage-block-snapshot",
+        "snapshot_type": "snap",
+        "kubevirt_feature_gates": ["ExpandDisks"],
+    },
+}
 
 
 class GoldenImageError(RuntimeError):
@@ -176,6 +219,11 @@ def validate_profile(profile: dict) -> dict:
         raise GoldenImageError("Golden PVC access mode must be ReadWriteOnce")
     if golden.get("volume_mode") != "Filesystem":
         raise GoldenImageError("Golden PVC volume mode must be Filesystem")
+    if talos.get("provider_profiles") != EXPECTED_PROVIDER_PROFILES:
+        raise GoldenImageError(
+            "Talos KubeVirt provider profiles differ from the reviewed "
+            "OK-136 scheduling/storage contract"
+        )
     computed = "sha256:" + hashlib.sha256(
         identity_material(profile).encode()
     ).hexdigest()

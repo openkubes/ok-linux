@@ -23,6 +23,61 @@ talos:
       capacity: 2Gi
       access_mode: ReadWriteOnce
       volume_mode: Filesystem
+  provider_profiles:
+    default: ok-infra
+    profiles:
+      ok-infra:
+        lifecycle: production
+        node_selector: ok-infra
+        preserve_legacy_template_names: true
+        clone_target:
+          storage_class: ok-storage-block
+          provisioner: driver.longhorn.io
+          replica_count: 2
+          access_mode: ReadWriteOnce
+          volume_mode: Filesystem
+          reclaim_policy: Retain
+          volume_binding_mode: Immediate
+          allow_volume_expansion: true
+          snapshot_class: ok-storage-block-snapshot
+          snapshot_type: snap
+          kubevirt_feature_gates:
+            - ExpandDisks
+      ok-gpu:
+        lifecycle: production
+        node_selector: ok-gpu
+        preserve_legacy_template_names: false
+        clone_target:
+          storage_class: ok-storage-block
+          provisioner: driver.longhorn.io
+          replica_count: 2
+          access_mode: ReadWriteOnce
+          volume_mode: Filesystem
+          reclaim_policy: Retain
+          volume_binding_mode: Immediate
+          allow_volume_expansion: true
+          snapshot_class: ok-storage-block-snapshot
+          snapshot_type: snap
+          kubevirt_feature_gates:
+            - ExpandDisks
+      ok-gpu-single-replica:
+        lifecycle: development-demo
+        node_selector: ok-gpu
+        preserve_legacy_template_names: false
+        clone_target:
+          storage_class: ok-storage-block-gpu-test
+          provisioner: driver.longhorn.io
+          replica_count: 1
+          node_tag: openkubes-gpu-demo
+          access_mode: ReadWriteOnce
+          volume_mode: Filesystem
+          reclaim_policy: Delete
+          volume_binding_mode: Immediate
+          allow_volume_expansion: true
+          snapshot_class: ok-storage-block-snapshot
+          snapshot_type: snap
+          kubevirt_feature_gates:
+            - ExpandDisks
 kernel_args:
 - console=ttyS0
 - net.ifnames=0
