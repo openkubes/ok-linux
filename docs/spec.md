@@ -421,6 +421,8 @@ ok-linux follows [Semantic Versioning](https://semver.org/):
 
 | Version | Date | Highlights |
 |---|---|---|
+| `v0.3.0` | 2026-08-09 | Reviewed Talos KubeVirt provider profiles for production and development GPU scheduling |
+| `v0.2.0` | 2026-08-03 | Constrained Flatcar KubeVirt and verified Talos Golden Image lifecycle |
 | `v0.1.0` | 2026-06-29 | Phase 1 profiles (kubevirt, baremetal, edge) + Phase 2 Image Factory + Makefile |
 
 ---

@@ -10,6 +10,25 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [v0.3.0] — 2026-08-09
+
+### Added
+
+- Added reviewed Talos KubeVirt provider profiles for the existing
+  infrastructure pool, production GPU scheduling, and an isolated
+  single-replica GPU development/demo envelope.
+- Added profile-owned clone storage, placement, lifecycle, and KubeVirt feature
+  requirements consumed by `ok-cluster`.
+
+### Changed
+
+- Scheduling and clone-storage selection now come from named, reviewed
+  provider profiles instead of free-form consumer overrides.
+- Preserved the verified Talos Golden Image identity while allowing the
+  lifecycle consumer to derive profile-specific machine placement and storage.
+
+---
+
 ## [v0.2.0] — 2026-08-03
 
 ### Added
