@@ -16,10 +16,20 @@ contract semantics and Flatcar-specific profile semantics are unchanged.
 - asset: `openstack-amd64.qcow2`
 - bytes: `98861056`
 - SHA-256:
-  `461d72d30750b9e18cf0656239e0274764b1e391bde5bbc41084a887b8a55ed5`
+  `11d7cbe34417199e6bad2fe455b79eb4e6c5e51d455be561aa686d317bf2b364`
 - identity:
-  `sha256:7f5dd4276432f522727a50e604538b6befc0cac51ee2b90d4b1ccbfcac774a2d`
-- PVC: `ok-images/talos-v1-9-6-ce4c980550dd-461d72d30750-amd64`
+  `sha256:bd10742249caf9437168b59f119f42834cb313597dc10a4310629be78723a1e7`
+- PVC: `ok-images/talos-v1-9-6-ce4c980550dd-11d7cbe34417-amd64`
+
+Re-pin (2026-11-17, Scaleway compatibility build): Image Factory no longer
+serves the byte-identical qcow2 pinned on 2026-07-30 (SHA-256
+`461d72d30750b9e18cf0656239e0274764b1e391bde5bbc41084a887b8a55ed5`, identity
+`sha256:7f5dd4276432f522727a50e604538b6befc0cac51ee2b90d4b1ccbfcac774a2d`,
+PVC `ok-images/talos-v1-9-6-ce4c980550dd-461d72d30750-amd64`). Two downloads
+from the same URL on 2026-11-17 were identical: HTTP 200, valid QCOW2 v3, same
+size, same schematic, different bytes. The values above are the re-pinned
+ones; the previous identity remains published on the Hetzner lab and is
+unchanged there.
 
 The identity is SHA-256 over:
 

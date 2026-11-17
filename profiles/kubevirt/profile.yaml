@@ -9,16 +9,18 @@ talos:
     filename: openstack-amd64.qcow2
     url: https://factory.talos.dev/image/ce4c980550dd2ab1b17bbf2b08801c7eb59418eafe8f279833297925d67c7515/v1.9.6/openstack-amd64.qcow2
     size_bytes: 98861056
-    sha256: 461d72d30750b9e18cf0656239e0274764b1e391bde5bbc41084a887b8a55ed5
-    identity: sha256:7f5dd4276432f522727a50e604538b6befc0cac51ee2b90d4b1ccbfcac774a2d
+    sha256: 11d7cbe34417199e6bad2fe455b79eb4e6c5e51d455be561aa686d317bf2b364
+    identity: sha256:bd10742249caf9437168b59f119f42834cb313597dc10a4310629be78723a1e7
     provenance:
       release: https://github.com/siderolabs/talos/releases/tag/v1.9.6
       schematic: profiles/kubevirt/schematic.yaml
-      acquired_at: "2026-07-30T18:18:46Z"
+      # Re-pinned 2026-11-17 (Scaleway compatibility build): Image Factory no longer serves the byte-identical
+      # qcow2 pinned on 2026-07-30 (sha256 461d72d30750...); same URL, schematic, size and Talos version.
+      acquired_at: "2026-11-17T20:26:37Z"
       verification: reviewed-sha256-pin
     golden_image:
       namespace: ok-images
-      claim: talos-v1-9-6-ce4c980550dd-461d72d30750-amd64
+      claim: talos-v1-9-6-ce4c980550dd-11d7cbe34417-amd64
       storage_class: ok-storage-block
       capacity: 2Gi
       access_mode: ReadWriteOnce
